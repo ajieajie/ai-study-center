@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<!-- 部署版：由 v3.0 裁剪而来，已移除 每日学习笔记 / 专题讲义 / AI 游戏开发日报 三个分组，仅保留 视频创作 + 基础与工程（9 门课）
+     原版本说明：v3.0（v2.1 及更早见 _versions/main_v2.1_backup.html、_versions/main_v2*.html）
+     v3.0 重构：从「横向 17 个 Tab」改成「左侧分类导航 + 右侧阅读区」，课程改成
+     纯数据驱动（COURSES 数组 + GROUPS 分组），新增课程只需要往数组里加一行。
+
+     变化点：
+     1) 删除 9 门旧入口：创业指南、视觉算法创业、SIFT 特征提取、CV 全栈 Day02、
+        CV 笔记 Day01、CV 笔记 Day03、封神塔方案、动画管线 05、动画执行层。
+        （其中 3 门 CV 课原本指向 C:\Users\...\Desktop\learning，文件已移到
+          learning\ 目录，属于断链，本次一并换成下面的本地路径。）
+     2) 接入 F:\ai-agent-learning\learning 下全部 21 份 HTML：Day01~Day14 每日笔记、
+        DoG/LoG 三篇专题讲义、AlexNet×VGGNet 讲义、Agent 讲解视频脚本、
+        AI 游戏开发日报 Issue 002/003。
+     3) 新交互：分组折叠 + 实时搜索 + 已读标记 + 上/下键与 ←/→ 遍历 +
+        单页 6 个 iframe 的 LRU 上限（这些笔记单个 3~8 MB，全开会吃内存）。
+     4) 保留：hash 路由、file:// 兜底、?file= 外部课程托管（_serve.py 仍在），
+        代码块「▶ 运行」按钮与热刷新由 _serve.py 注入，本文件不需要改动。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 学习中心 · 视频创作与基础工程</title>
+<style>
+:root {
+  --bg: #0a0e17;
+  --bg2: #0f1522;
+  --card: #151c2b;
+  --card2: #1b2436;
+  --line: #243047;
+  --ink: #e6edf7;
+  --ink-soft: #8b98b3;
+  --ink-dim: #5d6b87;
+  --brand: #6f42c1;
+  --brand-light: #8b63e0;
+  --brand2: #4d6bfe;
+  --accent: #ff7a59;
+  --ok: #3fb950;
+  --radius: 10px;
+  --mono: "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+  --sans: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ═══ 顶栏 ═══ */
+.topbar {
+  flex: 0 0 auto;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--line);
+  z-index: 80;
+}
+.brand { display: flex; align-items: center; gap: 11px; flex: 0 0 auto; }
+.brand .mark {
+  width: 30px; height: 30px;
+  border-radius: 9px;
+  display: grid; place-items: center;
+  font-size: 16px;
+  background: linear-gradient(135deg, rgba(139,99,224,.9), rgba(255,122,89,.85));
+  box-shadow: 0 2px 12px rgba(111,66,193,.35);
+}
+.brand .logo {
+  font-weight: 800; font-size: 15px; letter-spacing: .3px;
+  background: linear-gradient(135deg, #a78bff, #ff9a80);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.brand .sub { font-size: 11px; color: var(--ink-dim); margin-top: 1px; }
+.topbar .spacer { flex: 1; }
+.stat {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--ink-dim);
+  font-family: var(--mono);
+}
+.stat b { color: var(--ink-soft); font-weight: 600; }
+.menu-btn {
+  display: none;
+  width: 34px; height: 34px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--card); color: var(--ink-soft);
+  font-size: 15px; cursor: pointer;
+}
+
+/* ═══ 主体 ═══ */
+.shell { flex: 1 1 auto; display: flex; min-height: 0; position: relative; }
+
+/* ── 左侧导航 ── */
+.sidebar {
+  width: 276px;
+  flex: 0 0 276px;
+  background: var(--bg2);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.search-wrap { padding: 11px 11px 9px; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+.search-box { position: relative; display: flex; align-items: center; }
+.search-box .ico {
+  position: absolute; left: 10px; font-size: 12px; color: var(--ink-dim); pointer-events: none;
+}
+.search-box input {
+  width: 100%;
+  padding: 8px 30px 8px 28px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-family: var(--sans);
+  outline: none;
+  transition: border-color .16s, box-shadow .16s;
+}
+.search-box input::placeholder { color: var(--ink-dim); }
+.search-box input:focus {
+  border-color: var(--brand-light);
+  box-shadow: 0 0 0 3px rgba(111,66,193,.18);
+}
+.search-box .kbd {
+  position: absolute; right: 8px;
+  font-family: var(--mono); font-size: 10px;
+  color: var(--ink-dim);
+  border: 1px solid var(--line); border-radius: 4px;
+  padding: 0 4px; pointer-events: none;
+}
+.nav { flex: 1 1 auto; overflow-y: auto; padding: 8px 8px 18px; scrollbar-width: thin; }
+.nav::-webkit-scrollbar { width: 8px; }
+.nav::-webkit-scrollbar-thumb { background: #26314a; border-radius: 8px; }
+.nav::-webkit-scrollbar-track { background: transparent; }
+
+.group { margin-bottom: 4px; }
+.group-head {
+  width: 100%;
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 9px;
+  border: none; border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12px; font-weight: 600; letter-spacing: .3px;
+  font-family: var(--sans);
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.group-head:hover { background: var(--card); color: var(--ink); }
+.group-head .gi { font-size: 13px; }
+.group-head .gn { flex: 1; text-align: left; }
+.group-head .gc {
+  font-family: var(--mono); font-size: 10px; color: var(--ink-dim);
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: 999px; padding: 0 6px; line-height: 15px;
+}
+.group-head .chev {
+  font-size: 9px; color: var(--ink-dim);
+  transition: transform .18s;
+}
+.group.closed .chev { transform: rotate(-90deg); }
+.group.closed .items { display: none; }
+.items { padding: 2px 0 4px; }
+
+.item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 9px 8px 11px;
+  margin: 1px 0;
+  border: 1px solid transparent;
+  border-left: 2px solid transparent;
+  border-radius: 8px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.35;
+  cursor: pointer;
+  user-select: none;
+  transition: background .14s, color .14s, border-color .14s;
+}
+.item:hover { background: var(--card); color: var(--ink); }
+.item .ico { font-size: 14px; flex: 0 0 auto; }
+/* 日号徽章：Day01~Day14 用两位数字，比 keycap emoji 更清楚、也不受字体影响 */
+.item .dnum {
+  flex: 0 0 auto;
+  min-width: 23px;
+  padding: 0 4px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 16px;
+  color: var(--ink-dim);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: rgba(255,255,255,.02);
+}
+.item.active .dnum {
+  color: #fff;
+  border-color: rgba(139,99,224,.6);
+  background: rgba(111,66,193,.35);
+}
+.item .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .dot {
+  flex: 0 0 auto;
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--ok); opacity: 0; transition: opacity .18s;
+}
+.item.visited .dot { opacity: .5; }
+.item.active {
+  background: linear-gradient(90deg, rgba(111,66,193,.30), rgba(77,107,254,.14));
+  border-color: rgba(139,99,224,.45);
+  border-left-color: var(--brand-light);
+  color: #fff;
+}
+.item.active .ico { filter: drop-shadow(0 0 6px rgba(139,99,224,.6)); }
+.item.cursor { background: var(--card2); color: var(--ink); }
+.item.active.cursor { background: linear-gradient(90deg, rgba(111,66,193,.36), rgba(77,107,254,.18)); }
+
+.nav-empty { padding: 26px 12px; text-align: center; font-size: 12.5px; color: var(--ink-dim); }
+
+.side-foot {
+  flex: 0 0 auto;
+  border-top: 1px solid var(--line);
+  padding: 9px 12px;
+  font-size: 11px; color: var(--ink-dim);
+  line-height: 1.7;
+}
+.side-foot kbd {
+  font-family: var(--mono);
+  background: var(--card2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 5px;
+  color: var(--ink-soft);
+  font-size: 10.5px;
+}
+
+/* ── 右侧阅读区 ── */
+.content { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.infobar {
+  flex: 0 0 auto;
+  height: 46px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 14px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  overflow: hidden;
+}
+.infobar .cur { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.infobar .desc {
+  color: var(--ink-dim);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.infobar .spacer { flex: 1; }
+.infobar .navbtn {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--card2); color: var(--ink-soft);
+  font-size: 12px; cursor: pointer;
+  transition: all .15s;
+}
+.infobar .navbtn:hover { color: #fff; border-color: var(--brand-light); background: rgba(111,66,193,.25); }
+
+.stage { position: relative; flex: 1 1 auto; min-height: 0; background: #fff; }
+.frame {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  border: none;
+  background: #fff;
+  display: none;
+}
+.frame.active { display: block; }
+
+.loading {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px;
+  background: var(--bg);
+  z-index: 20;
+  opacity: 0; pointer-events: none;
+  transition: opacity .22s;
+}
+.loading.show { opacity: 1; pointer-events: auto; }
+.spinner {
+  width: 34px; height: 34px;
+  border: 3px solid var(--line);
+  border-top-color: var(--brand-light);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading .msg { font-size: 12.5px; color: var(--ink-soft); }
+.loading .msg .fn { font-family: var(--mono); color: var(--ink-dim); font-size: 11px; }
+
+/* ═══ 窄屏：侧栏抽屉式 ═══ */
+@media (max-width: 920px) {
+  .menu-btn { display: inline-flex; }
+  .brand .sub { display: none; }
+  .sidebar {
+    position: absolute;
+    top: 0; bottom: 0; left: 0;
+    z-index: 60;
+    transform: translateX(-102%);
+    transition: transform .2s ease;
+    box-shadow: 6px 0 28px rgba(0,0,0,.45);
+  }
+  .sidebar.open { transform: none; }
+  .infobar .desc { display: none; }
+  .side-foot { display: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" title="课程列表">☰</button>
+  <div class="brand">
+    <div class="mark">🎓</div>
+    <div>
+      <div class="logo">AI 学习中心</div>
+      <div class="sub">视频创作 · 基础与工程 · 一站式阅读</div>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <div class="stat">课程 <b id="statTotal">0</b> · 已读 <b id="statRead">0</b></div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="search-wrap">
+      <div class="search-box">
+        <span class="ico">🔍</span>
+        <input id="search" type="text" placeholder="搜索课程 / 关键词…" autocomplete="off" spellcheck="false">
+        <span class="kbd">/</span>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">
+      <kbd>/</kbd> 搜索 · <kbd>↑</kbd><kbd>↓</kbd> 选择 · <kbd>Enter</kbd> 打开<br>
+      <kbd>←</kbd><kbd>→</kbd> 上一课 / 下一课 · <kbd>Esc</kbd> 清空搜索
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="infobar">
+      <span class="cur" id="curName">…</span>
+      <span class="desc" id="curDesc"></span>
+      <span class="spacer"></span>
+      <button class="navbtn" id="btnPrev" title="上一课（←）">◀</button>
+      <button class="navbtn" id="btnNext" title="下一课（→）">▶</button>
+    </div>
+    <div class="stage" id="stage">
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <div class="msg">加载中… <span class="fn" id="loadFn"></span></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ────────────────────────────────────────────────────────────────
+   COURSES：唯一的课程清单。字段说明
+     name  显示名      file  相对本文件的路径（learning/ 下的直接写 learning/xxx.html）
+     hash  URL 路由     ico   图标       grp  所属分组（对应下面 GROUPS 的 id）
+     desc  一句话简介（同时参与搜索）
+     ext   （可选）散落课程：值只在体检报告里显示，实际由 _serve.py 的 ?file= 路由托管
+   增删课程只改这个数组，导航/搜索/快捷键/上一课下一课都会自动跟着变。
+   ──────────────────────────────────────────────────────────────── */
+const GROUPS = [
+  { id: 'media',  ico: '🎬', name: '视频创作' },
+  { id: 'base',   ico: '🧱', name: '基础与工程' },
+];
+
+const COURSES = [
+  /* ── 视频创作 ── */
+  { name: 'ComfyUI 视频工作流',     grp: 'media', ico: '🎨', file: 'ComfyUI视频工作流实战.html',                     hash: 'comfyui', desc: '零基础 · 装好就能出片 · Wan2.2 · 7 个提速杠杆' },
+  { name: 'Remotion 代码化视频',    grp: 'media', ico: '⚛️', file: 'Remotion代码化视频实战.html',                    hash: 'remotion', desc: '只懂「帧」就能做 · 6 个动画配方 · 提速' },
+  { name: 'Hyperframes 渲染引擎',   grp: 'media', ico: '🎞️', file: 'Hyperframes渲染引擎实战.html',                  hash: 'hyperframes', desc: '会写网页就会做视频 · 三条铁律 · 批量出片' },
+  { name: 'Agent 讲解视频脚本',     grp: 'media', ico: '📜', file: 'learning/cv-fullstack-day02-agent-video-script.html', hash: 'agentscript', desc: 'Day02 讲解视频 · 可编辑制作脚本' },
+
+  /* ── 基础与工程 ── */
+  { name: 'Python 手把手入门',      grp: 'base', ico: '🐍', file: 'Python手把手入门教程.html',                       hash: 'python',  desc: '从零到就业 · 手把手入门' },
+  { name: 'C++ 手把手入门',         grp: 'base', ico: '⚙️', file: 'C++手把手入门教程.html',                          hash: 'cpp',     desc: '从零到就业 · C++ 系统编程' },
+  { name: 'Python + PyCharm AI 编程', grp: 'base', ico: '🤖', file: 'Python + PyCharm 环境下 AI 编程核心能力完全指南（导航已修复）.html', hash: 'python-ai', desc: 'Python + PyCharm · AI 编程核心能力' },
+  { name: 'AI-Agent 工程师训练营',   grp: 'base', ico: '🏕️', file: 'AI-Agent工程师训练营.html',                      hash: 'agent',   desc: '费曼实操课 · 17 课 Agent 工程' },
+  { name: 'AI Agent 工程化实战',     grp: 'base', ico: '🏗️', file: 'AI Agent 工程化实战教学手册（Python + PyCharm 版） (1).html', hash: 'engineering', desc: 'Python + PyCharm · 实战手册' },
+];
+
+/* ── 运行期状态 ──────────────────────────────────────────────── */
+const MAX_ALIVE = 6;      // 同时常驻的 iframe 上限（这些笔记单页 3~8 MB，全开吃内存）
+const LS = {
+  visited:  'studycenter.v3.visited',
+  closed:   'studycenter.v3.closed',
+  current:  'studycenter.v3.current',
+};
+
+const navEl    = document.getElementById('nav');
+const stageEl  = document.getElementById('stage');
+const loading  = document.getElementById('loading');
+const loadFn   = document.getElementById('loadFn');
+const curName  = document.getElementById('curName');
+const curDesc  = document.getElementById('curDesc');
+const searchEl = document.getElementById('search');
+const sidebar  = document.getElementById('sidebar');
+
+let visited = new Set(loadJSON(LS.visited, []));
+let closed  = new Set(loadJSON(LS.closed, []));
+let current = null;                 // 当前课程 hash
+let cursor  = -1;                   // 键盘光标在「可见列表」里的下标
+let filterQ = '';                   // 搜索词（小写）
+const frames = new Map();           // hash -> iframe
+const alive  = [];                  // LRU：最近使用的 hash 排最后
+
+function loadJSON(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (e) { return fallback; }
+}
+function saveJSON(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* 隐私模式下静默 */ }
+}
+
+/* ── 搜索与可见列表 ─────────────────────────────────────────── */
+function matchCourse(c) {
+  if (!filterQ) return true;
+  return (c.name + ' ' + c.desc + ' ' + c.file).toLowerCase().includes(filterQ);
+}
+function visibleCourses() {
+  return COURSES.filter(matchCourse);
+}
+
+/* ── 渲染左侧导航 ───────────────────────────────────────────── */
+function renderNav() {
+  const list = visibleCourses();
+  navEl.innerHTML = '';
+
+  if (!list.length) {
+    navEl.innerHTML = '<div class="nav-empty">没有匹配的课程<br>换个关键词试试</div>';
+    return;
+  }
+
+  GROUPS.forEach(g => {
+    const items = list.filter(c => c.grp === g.id);
+    if (!items.length) return;
+
+    const sec = document.createElement('div');
+    /* 搜索时强制展开，避免「搜到了却看不见」 */
+    sec.className = 'group' + (closed.has(g.id) && !filterQ ? ' closed' : '');
+
+    const head = document.createElement('button');
+    head.className = 'group-head';
+    head.dataset.grp = g.id;
+    head.innerHTML = `<span class="gi">${g.ico}</span><span class="gn">${g.name}</span>` +
+                     `<span class="gc">${items.length}</span><span class="chev">▾</span>`;
+    sec.appendChild(head);
+
+    const box = document.createElement('div');
+    box.className = 'items';
+    items.forEach(c => {
+      const el = document.createElement('div');
+      el.className = 'item'
+        + (c.hash === current ? ' active' : '')
+        + (visited.has(c.hash) ? ' visited' : '');
+      el.dataset.hash = c.hash;
+      el.title = c.name + ' — ' + c.desc;
+      /* 每日笔记用日号徽章，其余用 emoji 图标 */
+      const lead = c.d ? `<span class="dnum">${c.d}</span>` : `<span class="ico">${c.ico}</span>`;
+      el.innerHTML = `${lead}<span class="nm">${c.name}</span><span class="dot"></span>`;
+      box.appendChild(el);
+    });
+    sec.appendChild(box);
+    navEl.appendChild(sec);
+  });
+
+  /* 光标落在当前课程上，方便直接按 ↑↓ 继续走 */
+  const nodes = [...navEl.querySelectorAll('.item')];
+  const idx = nodes.findIndex(n => n.dataset.hash === current);
+  cursor = idx >= 0 ? idx : (nodes.length ? 0 : -1);
+  if (filterQ && cursor >= 0) nodes[cursor].classList.add('cursor');
+}
+
+/* ── 事件委托：点分组折叠 / 点课程切换 ───────────────────────── */
+navEl.addEventListener('click', (e) => {
+  const head = e.target.closest('.group-head');
+  if (head) {
+    const id = head.dataset.grp;
+    closed.has(id) ? closed.delete(id) : closed.add(id);
+    saveJSON(LS.closed, [...closed]);
+    head.parentElement.classList.toggle('closed', closed.has(id));
+    return;
+  }
+  const item = e.target.closest('.item');
+  if (item) {
+    activate(item.dataset.hash);
+    if (window.innerWidth <= 920) sidebar.classList.remove('open');
+  }
+});
+
+/* ── 核心：切换课程 ─────────────────────────────────────────── */
+function activate(hash, opts) {
+  const c = COURSES.find(x => x.hash === hash);
+  if (!c) return;
+  current = hash;
+
+  const frame = frameFor(c);          // 取/建/复用一个 iframe
+
+  /* 只显示当前 iframe */
+  frames.forEach((f, h) => f.classList.toggle('active', h === hash));
+
+  /* 导航高亮 + 已读标记 */
+  navEl.querySelectorAll('.item').forEach(n => {
+    const on = n.dataset.hash === hash;
+    n.classList.toggle('active', on);
+    if (on) n.classList.add('visited');
+  });
+  visited.add(hash);
+  saveJSON(LS.visited, [...visited]);
+  saveJSON(LS.current, hash);
+  updateStats();
+
+  /* 信息条 */
+  curName.textContent = (c.d ? '' : c.ico + ' ') + c.name;
+  curDesc.textContent = c.desc;
+
+  /* 记忆当前页，下次启动直接回到这一课 */
+  try { history.replaceState(null, '', '#' + hash); }
+  catch (err) { /* file:// 下 origin 为 null，会抛 SecurityError，忽略即可 */ }
+
+  /* 列表里滚到可见 */
+  const act = navEl.querySelector('.item.active');
+  if (act) act.scrollIntoView({ block: 'nearest' });
+
+  if (opts && opts.focusSearch !== false) { /* 预留 */ }
+}
+
+/* 懒建 iframe + LRU 回收：最多常驻 MAX_ALIVE 个，防止 20 多个大页面同时占内存 */
+function frameFor(c) {
+  let f = frames.get(c.hash);
+
+  if (!f) {
+    f = document.createElement('iframe');
+    f.className = 'frame';
+    f.dataset.hash = c.hash;
+    f.title = c.name;
+    /* 本地课程走相对路径；带 ext 的散落课程仍走 /?file= 绝对路由
+       （相对写法在 /main.html#hash 下会被解析成 /main.html?file=…，服务器不认） */
+    f.src = c.ext ? '/?file=' + encodeURIComponent(c.file) : c.file;
+
+    loadFn.textContent = c.file;
+    loading.classList.add('show');
+    /* 兜底：这些笔记单页 3~8 MB，onload 可能要好几秒，遮罩不能一直转圈
+       —— 2.5 秒后无论加载是否完成都先让开，用户至少能看到已渲染的内容 */
+    const guard = setTimeout(() => {
+      if (current === c.hash) loading.classList.remove('show');
+    }, 2500);
+    f.addEventListener('load', () => {
+      clearTimeout(guard);
+      if (current === c.hash) loading.classList.remove('show');
+    }, { once: true });
+
+    stageEl.appendChild(f);
+    frames.set(c.hash, f);
+  } else if (current === c.hash) {
+    /* 已在内存里：立刻收起遮罩，不用等 load */
+    loading.classList.remove('show');
+  }
+
+  /* 更新 LRU */
+  const i = alive.indexOf(c.hash);
+  if (i >= 0) alive.splice(i, 1);
+  alive.push(c.hash);
+
+  while (alive.length > MAX_ALIVE) {
+    const victim = alive[0];
+    if (victim === current) { alive.push(alive.shift()); break; }  // 别回收正在看的
+    alive.shift();
+    const vf = frames.get(victim);
+    if (vf) { vf.remove(); frames.delete(victim); }
+  }
+  return f;
+}
+
+function updateStats() {
+  document.getElementById('statTotal').textContent = COURSES.length;
+  document.getElementById('statRead').textContent = [...visited].filter(h => COURSES.some(c => c.hash === h)).length;
+}
+
+/* ── 上一课 / 下一课（按当前可见列表走，搜索时只在结果里跳）─────── */
+function step(delta) {
+  const list = visibleCourses();
+  if (!list.length) return;
+  let i = list.findIndex(c => c.hash === current);
+  if (i < 0) i = 0;
+  const n = (i + delta + list.length) % list.length;
+  activate(list[n].hash);
+}
+document.getElementById('btnPrev').addEventListener('click', () => step(-1));
+document.getElementById('btnNext').addEventListener('click', () => step(1));
+
+/* ── 搜索 ───────────────────────────────────────────────────── */
+searchEl.addEventListener('input', () => {
+  filterQ = searchEl.value.trim().toLowerCase();
+  renderNav();
+});
+searchEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { searchEl.value = ''; filterQ = ''; renderNav(); searchEl.blur(); }
+  if (e.key === 'Enter') {
+    const list = visibleCourses();
+    if (list.length) { activate((list[cursor] || list[0]).hash); }
+    searchEl.blur();
+  }
+});
+
+/* ── 全局快捷键 ─────────────────────────────────────────────── */
+document.addEventListener('keydown', (e) => {
+  /* iframe 内按键不拦截（焦点在课程页面里，交给它自己处理） */
+  if (document.activeElement && document.activeElement.tagName === 'IFRAME') return;
+  const typing = document.activeElement === searchEl;
+
+  /* / 或 Ctrl+K 聚焦搜索 */
+  if (!typing && (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'))) {
+    e.preventDefault(); searchEl.focus(); searchEl.select(); return;
+  }
+  /* ↑↓ 在列表里移动光标 */
+  if (!typing && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+    const nodes = [...navEl.querySelectorAll('.item')];
+    if (!nodes.length) return;
+    e.preventDefault();
+    nodes.forEach(n => n.classList.remove('cursor'));
+    cursor = (cursor + (e.key === 'ArrowDown' ? 1 : -1) + nodes.length) % nodes.length;
+    nodes[cursor].classList.add('cursor');
+    nodes[cursor].scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  /* Enter 打开光标所在课程 */
+  if (!typing && e.key === 'Enter') {
+    const nodes = [...navEl.querySelectorAll('.item')];
+    if (cursor >= 0 && nodes[cursor]) { e.preventDefault(); activate(nodes[cursor].dataset.hash); }
+    return;
+  }
+  /* ←→ 上一课 / 下一课 */
+  if (!typing && e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+  if (!typing && e.key === 'ArrowLeft')  { e.preventDefault(); step(-1); }
+});
+
+/* ── 窄屏抽屉 ───────────────────────────────────────────────── */
+document.getElementById('menuBtn').addEventListener('click', () => sidebar.classList.toggle('open'));
+
+/* ── 手动改 URL 的 #hash 也要能用 ───────────────────────────── */
+window.addEventListener('hashchange', () => {
+  const h = location.hash.slice(1);
+  if (h && h !== current && COURSES.some(c => c.hash === h)) activate(h);
+});
+
+/* ── 启动：优先 URL hash，其次上次停留，最后第一课 ────────────── */
+(function boot() {
+  renderNav();
+  updateStats();
+  const fromHash = location.hash.slice(1);
+  const last = loadJSON(LS.current, '');
+  const start = COURSES.some(c => c.hash === fromHash) ? fromHash
+              : (COURSES.some(c => c.hash === last) ? last : COURSES[0].hash);
+  activate(start);
+})();
+</script>
+</body>
+</html>

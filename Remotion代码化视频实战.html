@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<!-- 版本：v2.0  课程页 · 数据截至 2026-11，来源见各节标注 · 面向零基础 -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Remotion 代码化视频实战（小白版） · 学习中心</title>
+<style>
+:root{
+  --bg:#0a0e17;--bg2:#0f1522;--card:#151c2b;--card2:#1b2436;--line:#243047;
+  --ink:#e6edf7;--soft:#8b98b3;--dim:#5d6b87;--brand:#8b63e0;--brand2:#4d6bfe;
+  --accent:#ff7a59;--ok:#3fb950;--warn:#d29922;--cyan:#39c5cf;--red:#f85149;
+  --mono:"Cascadia Code","JetBrains Mono",Consolas,"Courier New",monospace;
+  --sans:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.78}
+a{color:var(--brand2);text-decoration:none}a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:50;background:rgba(15,21,34,.94);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);padding:14px 26px}
+header h1{font-size:19px;letter-spacing:.3px}
+header .sub{font-size:12px;color:var(--dim);margin-top:2px}
+.badge{display:inline-block;font-family:var(--mono);font-size:10px;color:var(--cyan);
+  border:1px solid #1d4a52;background:#0e2328;border-radius:5px;padding:1px 7px;margin-left:8px;vertical-align:2px}
+.layout{display:flex;max-width:1440px;margin:0 auto}
+nav.side{width:262px;flex:0 0 262px;position:sticky;top:74px;align-self:flex-start;
+  height:calc(100vh - 74px);overflow-y:auto;padding:22px 14px 40px;border-right:1px solid var(--line)}
+nav.side .grp{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin:16px 10px 7px}
+nav.side a{display:block;padding:6px 10px;border-radius:7px;color:var(--soft);font-size:13px;line-height:1.4;border-left:2px solid transparent}
+nav.side a:hover{background:var(--card);color:var(--ink);text-decoration:none}
+nav.side a.on{background:rgba(111,66,193,.14);color:var(--ink);border-left-color:var(--brand)}
+main.doc{flex:1;min-width:0;padding:28px 42px 100px;max-width:1040px}
+section{margin-bottom:40px;scroll-margin-top:78px}
+h2{font-size:22px;margin:0 0 14px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+h3{font-size:16px;margin:24px 0 9px;color:#dfe8f7}
+p{margin:9px 0;color:#c9d4e8}
+.lead{font-size:15.5px;color:var(--soft);background:var(--card);border-left:3px solid var(--brand);padding:14px 18px;border-radius:0 10px 10px 0;margin:14px 0}
+code.inl{font-family:var(--mono);font-size:.9em;background:var(--card2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;color:var(--cyan)}
+.term{border-bottom:1px dotted var(--dim);cursor:help;color:#dbe6f7}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card .t{font-size:13px;font-weight:700;color:#a988f0;margin-bottom:5px}
+.card .d{font-size:12.5px;color:var(--soft);line-height:1.62}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{background:var(--card2);color:var(--ink);font-weight:600}td{color:var(--soft)}td b{color:var(--ink)}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.acc{color:var(--accent)}.rd{color:var(--red)}
+pre{background:#090d16;border:1px solid var(--line);border-radius:9px;padding:14px 16px;overflow-x:auto;
+  font-family:var(--mono);font-size:12.5px;line-height:1.65;color:#cddcf0;margin:10px 0 4px;white-space:pre}
+pre.ref{background:#0c1019;color:#9fb0cc;border-style:dashed}
+.cap{font-size:11.5px;color:var(--dim);margin:2px 0 14px}
+.note{background:rgba(210,153,34,.08);border:1px solid #4a3a17;border-radius:8px;padding:11px 15px;font-size:13px;color:#e0c98a;margin:12px 0}
+.tip{background:rgba(63,185,80,.07);border:1px solid #1d4526;border-radius:8px;padding:11px 15px;font-size:13px;color:#a8e0b4;margin:12px 0}
+.danger{background:rgba(248,81,73,.08);border:1px solid #5a2321;border-radius:8px;padding:11px 15px;font-size:13px;color:#ffb3ae;margin:12px 0}
+.steps{counter-reset:s;list-style:none;margin:10px 0}
+.steps li{position:relative;padding:8px 0 8px 36px;color:#c9d4e8;font-size:14px}
+.steps li:before{counter-increment:s;content:counter(s);position:absolute;left:0;top:9px;width:24px;height:24px;background:var(--card2);border:1px solid var(--line);border-radius:50%;text-align:center;line-height:22px;font-family:var(--mono);font-size:11px;color:var(--brand)}
+.src{font-size:11px;color:var(--dim);font-style:italic;margin-top:6px}
+.kbd{font-family:var(--mono);font-size:11px;background:var(--card2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;color:var(--soft)}
+@media(max-width:900px){nav.side{display:none}main.doc{padding:20px 18px 80px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Remotion · 用代码写视频（小白版）<span class="badge">v2.0 · 2026-11</span></h1>
+  <div class="sub">不懂 React 也能入门：先懂「帧」这一个概念，就能做出很专业的动画</div>
+</header>
+<div class="layout">
+<nav class="side">
+  <div class="grp">先建立认知</div>
+  <a href="#what">0. 用代码做视频是什么</a>
+  <a href="#core">1. 唯一要懂的概念：帧</a>
+  <a href="#css">2. 为什么 CSS 动画没用</a>
+  <div class="grp">动手</div>
+  <a href="#setup">3. 装好并跑起来</a>
+  <a href="#api">4. 八个核心 API</a>
+  <a href="#recipe">5. 动画配方库</a>
+  <div class="grp">高效生产（重点）</div>
+  <a href="#perf">6. 渲染提速</a>
+  <a href="#cmd">7. 渲染命令详解</a>
+  <div class="grp">收尾</div>
+  <a href="#anti">8. 反模式速查</a>
+  <a href="#case">9. 端到端案例</a>
+</nav>
+<main class="doc">
+
+<section id="what">
+<h2>0. 用代码做视频，到底是什么意思</h2>
+<p class="lead"><b>一句话：Remotion 让你用「写网页」的方式做视频。</b>你写的是 React 组件（就是一段能生成界面的代码），Remotion 一帧一帧地把它"拍"下来，拼成一个 mp4。</p>
+<p>为什么不用剪辑软件？因为剪辑软件是"手工"的：改一个字要重新对时间轴；给 1000 个客户各做一条，就得手工 1000 次。<b>代码化视频是"公式"的</b>：把"标题、数字、日期"变成参数，跑一次生成 1000 条——而且每条都逐像素可复现。</p>
+<div class="grid">
+  <div class="card"><div class="t">React 是什么</div><div class="d">一个把界面拆成"组件"（可复用的小块）的库。你只需要会写"返回一段界面"的函数，不必精通。</div></div>
+  <div class="card"><div class="t">组件是什么</div><div class="d">一个函数，接收参数，返回界面。比如 <code class="inl">Title({text})</code> 返回一个标题画面。</div></div>
+  <div class="card"><div class="t">为什么值得学</div><div class="d">做出来的东西能进 Git、能批量生成、能当产品功能嵌进网站。一次投入，长期复用。</div></div>
+</div>
+<div class="note">本页的<b>可运行代码是 Python</b>：因为 Remotion 的 TSX 需要 React 运行环境，浏览器里跑不了。所以每个动画原理我都用 Python 复刻了一遍，让你能亲手改数字看效果；真正的 TSX 代码放在虚线框里供阅读和复制。</div>
+</section>
+
+<section id="core">
+<h2>1. 唯一要懂的概念：帧（frame）</h2>
+<p>视频不是"连续播放的画面"，而是<b>一秒 30 张（或 60 张）静止图片快速翻过去</b>。每一张叫一帧（<span class="term" title="frame：视频里的单张静态画面">frame</span>）。</p>
+<p class="lead">Remotion 的全部魔法就一句话：<b>你告诉它"第 N 帧该长什么样"，它负责把 0 到最后一帧都算一遍。</b>所以你要写的，是一个"输入帧号、输出画面"的纯函数。没有"时间流逝"，没有"等待"，只有帧号。</p>
+<pre>FPS = 30   # 每秒 30 帧
+
+def frame_of(seconds, fps=FPS):
+    """秒 -> 帧号。永远用 秒 x fps 算，不要写死帧数。"""
+    return round(seconds * fps)
+
+print("1 秒 =", frame_of(1), "帧")
+print("1.5 秒 =", frame_of(1.5), "帧")
+print("5 秒 =", frame_of(5), "帧")
+
+total = frame_of(5)
+print(f"\n一条 5 秒视频 = 帧号 0 到 {total-1}，共 {total} 帧。")
+print("Remotion 会把这 30 帧逐个传给你的组件，各算一次。")
+print("所以：不要用 setTimeout、不要用 Date.now()，只认帧号。")
+</pre>
+<div class="cap">Python 代码块 · 可运行。这是整个 Remotion 的地基。</div>
+<div class="tip"><b>规格速记：</b>30fps 通用、60fps 用于顺滑 UI 动画。分辨率 1920×1080（横屏）、1080×1920（竖屏/抖音）、1280×720（省算力）。</div>
+</section>
+
+<section id="css">
+<h2>2. 为什么 CSS 动画在这里没用（新手第一大坑）</h2>
+<p>你可能想：我不是会用 CSS <code class="inl">transition</code> 做动画吗？<b>在这里它不会生效。</b></p>
+<p>原因很本质：CSS 动画靠"真实时间"推进；但渲染视频时，Remotion 是"跳到第 100 帧去拍一张照"，浏览器根本没有经历"时间流逝"，于是它直接把动画跳到终点。<b>结果是：预览里在动，渲染出来是静止的。</b></p>
+<table>
+<tr><th>❌ 别这么写</th><th>症状</th><th>✅ 改成这样</th></tr>
+<tr><td>CSS <code class="inl">transition</code> / <code class="inl">animation</code></td><td>渲染后动画冻结在终态</td><td>用 <code class="inl">interpolate()</code> 算值 + 内联 style</td></tr>
+<tr><td>Tailwind 的 <code class="inl">animate-*</code> 类</td><td>完全不生效</td><td>同上，用帧值驱动</td></tr>
+<tr><td><code class="inl">setTimeout</code> / <code class="inl">setInterval</code></td><td>渲染不确定、错乱</td><td>删掉，用帧号算</td></tr>
+<tr><td><code class="inl">Date.now()</code> / <code class="inl">performance.now()</code></td><td>每次渲染结果不同</td><td>用 <code class="inl">useCurrentFrame()</code></td></tr>
+<tr><td>写死帧数 <code class="inl">[0, 45]</code></td><td>改 fps 后时序全乱</td><td>用 <code class="inl">[0, 1.5 * fps]</code></td></tr>
+<tr><td><code class="inl">useEffect</code> 里 setState 做动画</td><td>破坏确定性</td><td>直接由帧号算值</td></tr>
+</table>
+<div class="danger"><b>记住这条：</b>CSS 只管"静态长什么样"（颜色、字号、布局）；凡是"随着时间变化"的东西，一律用帧号算出来。</div>
+</section>
+
+<section id="setup">
+<h2>3. 装好并跑起来（5 条命令）</h2>
+<ol class="steps">
+<li>确认已装 <b>Node.js 18+</b>（终端输入 <code class="inl">node -v</code> 能看到版本号即可）。</li>
+<li>创建项目：<code class="inl">npx create-video@latest</code>，按提示选个模板（首个项目选 "Blank" 或 "Hello World"）。</li>
+<li>进入目录：<code class="inl">cd 你的项目名</code>，安装依赖 <code class="inl">npm i</code>。</li>
+<li>打开预览：<code class="inl">npx remotion studio</code>。浏览器里能看到时间轴，拖动就能看每一帧。</li>
+<li>渲染出片：<code class="inl">npx remotion render MyComp out/video.mp4</code>。</li>
+</ol>
+<h3>项目长什么样</h3>
+<pre class="ref">my-video/
+├── src/
+│   ├── Root.tsx          &lt;- 注册 Composition（告诉 Remotion 有哪几部"影片"）
+│   ├── MyVideo.tsx       &lt;- 你的视频组件（真正写动画的地方）
+│   └── index.ts          &lt;- 入口
+├── public/               &lt;- 图片/音频/视频素材放这里
+├── package.json
+└── remotion.config.ts    &lt;- 渲染配置</pre>
+<div class="cap">参考结构图 · 第一次只需要关心 Root.tsx 和 MyVideo.tsx 两个文件。</div>
+<p><b>Root.tsx 是"影片清单"</b>，最少要写清楚：id（影片名）、component（用哪个组件）、durationInFrames（多少帧）、fps、width、height：</p>
+<pre class="ref">import { Composition } from "remotion";
+import { MyVideo } from "./MyVideo";
+
+export const RemotionRoot = () =&gt; (
+  &lt;Composition
+    id="MyVideo"
+    component={MyVideo}
+    durationInFrames={150}   // 5 秒 x 30fps
+    fps={30}
+    width={1920}
+    height={1080}
+  /&gt;
+);</pre>
+<div class="cap">TSX 参考代码 · 在你的 Remotion 项目里运行（本页不支持）。</div>
+</section>
+
+<section id="api">
+<h2>4. 八个核心 API（够用 90% 场景）</h2>
+<table>
+<tr><th>API</th><th>作用</th><th>一句话理解</th></tr>
+<tr><td><code class="inl">useCurrentFrame()</code></td><td>拿到当前帧号</td><td>最核心，一切从它来</td></tr>
+<tr><td><code class="inl">useVideoConfig()</code></td><td>拿到 fps / width / height</td><td>用来把"秒"换成"帧"</td></tr>
+<tr><td><code class="inl">interpolate()</code></td><td>把帧号区间映射成数值区间</td><td>"第 0~30 帧，透明度从 0 到 1"</td></tr>
+<tr><td><code class="inl">spring()</code></td><td>物理弹簧动画（0→1，可过冲）</td><td>自然的弹入感</td></tr>
+<tr><td><code class="inl">Sequence</code></td><td>让子组件延迟出现，且内部帧从 0 算</td><td>排时间轴</td></tr>
+<tr><td><code class="inl">Series</code></td><td>按顺序依次播放</td><td>场景 A 完了接 B</td></tr>
+<tr><td><code class="inl">Audio</code></td><td>放音频、调音量</td><td>配乐/音效</td></tr>
+<tr><td><code class="inl">staticFile()</code></td><td>引用 public/ 里的素材</td><td>图片音频必须这么引</td></tr>
+</table>
+
+<h3>① interpolate：最常用的一个</h3>
+<p>它把"帧号"翻译成"某个 CSS 值"。关键是 <code class="inl">extrapolateRight: "clamp"</code>——超出范围就停在边界，否则透明度会变成 1.3、位置会飘出屏幕。用 Python 复刻一遍你就懂了：</p>
+<pre>def interpolate(x, in_range, out_range, clamp=True):
+    """把 x 从 in_range 线性映射到 out_range。clamp=True 时超界就钳制住。"""
+    x0, x1 = in_range
+    y0, y1 = out_range
+    t = (x - x0) / (x1 - x0)
+    if clamp:
+        t = max(0.0, min(1.0, t))     # 这就是 extrapolateRight: "clamp"
+    return y0 + (y1 - y0) * t
+
+FPS = 30
+print("帧号 -> 透明度(0~1) / 上移(50~0px)")
+for f in [0, 7, 15, 22, 30, 45]:
+    opacity = interpolate(f, [0, FPS], [0, 1])
+    y = interpolate(f, [0, int(0.5 * FPS)], [50, 0])
+    print(f"  帧 {f:>2}: 透明度={opacity:.2f}  上移={y:5.1f}px")
+
+print("\n注意帧 45 已超出区间，clamp 让它停在 1.00，而不是继续变大。")
+print("不加 clamp 会得到", round(interpolate(45, [0, FPS], [0, 1], clamp=False), 2), "—— 越界，画面就崩了。")
+</pre>
+<div class="cap">Python 代码块 · 可运行。这就是 Remotion interpolate 的内部逻辑。</div>
+<p>对应的 TSX 写法：</p>
+<pre class="ref">import { useCurrentFrame, useVideoConfig, interpolate } from "remotion";
+
+export const Title = () =&gt; {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const opacity = interpolate(frame, [0, 1.5 * fps], [0, 1], {
+    extrapolateRight: "clamp",
+  });
+  return &lt;h1 style={{ opacity }}&gt;你好&lt;/h1&gt;;
+};</pre>
+<div class="cap">TSX 参考代码 · 注意用 1.5 * fps 而不是写死的 45。</div>
+
+<h3>② spring：让动画"有弹性"</h3>
+<p><span class="term" title="spring：模拟弹簧-质量-阻尼系统，值从 0 出发、可能过冲一点再稳定到 1">spring()</span> 模拟弹簧。三个参数：<code class="inl">mass</code> 质量、<code class="inl">damping</code> 阻尼（越大越不弹）、<code class="inl">stiffness</code> 刚度（越大越快）。下面是三种常用手感：</p>
+<pre>def spring_curve(frames, fps=30, mass=1.0, damping=10.0, stiffness=100.0):
+    """半隐式欧拉 + 子步进模拟弹簧（Remotion 内部是解析解，这里讲直觉）。"""
+    x, v = 0.0, 0.0
+    sub, dt = 8, 1.0 / fps / 8
+    out = []
+    for _ in range(frames):
+        for _ in range(sub):
+            a = (-stiffness * (x - 1.0) - damping * v) / mass
+            v += a * dt
+            x += v * dt
+        out.append(x)
+    return out
+
+presets = {
+    "默认(damping=10)": dict(damping=10),
+    "平滑(damping=30)": dict(damping=30),
+    "弹跳(damping=8)":  dict(damping=8),
+}
+curves = {k: spring_curve(20, **v) for k, v in presets.items()}
+for f in [3, 6, 10, 15, 19]:
+    row = "  ".join(f"{k.split('(')[0]}={c[f]:.2f}" for k, c in curves.items())
+    print(f"帧 {f:>2}: {row}")
+
+print("\n默认会略微过冲再回落（有生命力）；damping=30 几乎没有回弹（专业感）；")
+print("damping=8 过冲明显（活泼感）。Remotion 官方预设：")
+print("  平滑 {damping:200} / 干脆 {damping:20,stiffness:200} / 弹跳 {damping:8}")
+</pre>
+<div class="cap">Python 代码块 · 可运行。改 damping/stiffness 看曲线变化。</div>
+<pre class="ref">const scale = spring({
+  frame,
+  fps,
+  config: { damping: 12, stiffness: 150, mass: 0.8 },
+});</pre>
+<div class="cap">TSX 参考代码 · 返回值直接用，不用再 interpolate。</div>
+</section>
+
+<section id="recipe">
+<h2>5. 动画配方库（复制就能用）</h2>
+<p>这 6 个配方覆盖了 90% 的"看起来专业"的需求。每个都给 Python（可运行，看数值）+ TSX（可复制）。</p>
+
+<h3>配方 1：淡入（fade in）</h3>
+<pre>def fade_in(frame, start=0, dur=30, lo=0.0, hi=1.0):
+    t = (frame - start) / dur
+    t = max(0.0, min(1.0, t))
+    return lo + (hi - lo) * t
+
+for f in [0, 10, 20, 30, 40]:
+    print(f"帧{f:>2}: 透明度={fade_in(f):.2f}")
+print("\n最基础的入场，配 0.5~1 秒即可，别太久。")
+</pre>
+
+<h3>配方 2：滑入 + 淡入（slide up）</h3>
+<pre>def slide_up(frame, dur=20, dist=60):
+    t = max(0.0, min(1.0, frame / dur))
+    ease = 1 - (1 - t) ** 3      # ease-out cubic：先快后慢
+    return {"opacity": ease, "translateY": dist * (1 - ease)}
+
+for f in [0, 5, 10, 20]:
+    r = slide_up(f)
+    print(f"帧{f:>2}: opacity={r['opacity']:.2f}, translateY={r['translateY']:.1f}px")
+print("\n先用 ease-out 让动作「冲进来再停稳」，比线性自然得多。")
+</pre>
+
+<h3>配方 3：错落出现（stagger）</h3>
+<pre>def stagger(items, frame, gap=5, dur=15):
+    """每个元素晚 gap 帧开始，形成波浪式出现。"""
+    out = []
+    for i, name in enumerate(items):
+        local = frame - i * gap
+        t = max(0.0, min(1.0, local / dur))
+        out.append((name, t))
+    return out
+
+items = ["标题", "副标题", "按钮", "说明"]
+print("帧 12 时的各元素进度：")
+for name, p in stagger(items, 12):
+    bar = "#" * int(p * 20)
+    print(f"  {name:<4} [{bar:<20}] {p*100:3.0f}%")
+print("\n错落是「高级感」的低成本来源：不要所有东西同时出现。")
+</pre>
+
+<h3>配方 4：打字机效果</h3>
+<pre>def typewriter(text, frame, chars_per_sec=20, fps=30):
+    """按帧数决定显示几个字。注意：用切片，不要给每个字做透明度。"""
+    n = int(frame / fps * chars_per_sec)
+    return text[:n]
+
+text = "用代码做视频，其实很简单。"
+for f in [0, 15, 30, 45, 60]:
+    shown = typewriter(text, f)
+    print(f"帧{f:>2}: 「{shown}」")
+print("\n关键：一次显示前 n 个字（切片），而不是逐字淡入 —— 后者字多会卡。")
+</pre>
+
+<h3>配方 5：数字滚动（count up）</h3>
+<pre>def count_up(frame, dur=45, start=0, end=1000):
+    t = max(0.0, min(1.0, frame / dur))
+    ease = 1 - (1 - t) ** 2      # ease-out quad
+    return int(start + (end - start) * ease)
+
+print("数字从 0 滚到 1000：")
+for f in [0, 10, 20, 30, 45]:
+    print(f"  帧{f:>2}: {count_up(f):>4}")
+print("\n数据类视频的高频需求。加 ease-out 比匀速更像「数字在跑」。")
+</pre>
+
+<h3>配方 6：进度条 / 环形进度</h3>
+<pre>def progress_bar(frame, dur=60, total=1.0):
+    t = max(0.0, min(1.0, frame / dur))
+    return total * t
+
+for f in [0, 15, 30, 45, 60]:
+    p = progress_bar(f)
+    bar = "=" * int(p * 30)
+    print(f"帧{f:>2}: [{bar:<30}] {p*100:3.0f}%")
+print("\n进度条 = 宽度按帧增长；环形进度 = 用 SVG stroke-dashoffset 同理。")
+</pre>
+<div class="tip"><b>配方使用心法：</b>① 时长用 0.3~1 秒（10~30 帧）最自然；② 入场用 ease-out，出场用 ease-in；③ 错落间隔 3~8 帧；④ 同一画面别超过 2 种动画，否则显乱。</div>
+<div class="src">配方与预设来源：Remotion best-practices（lobehub / skillmd.com，2026）。</div>
+</section>
+
+<section id="perf">
+<h2>6. 渲染提速：让 10 分钟变 3 分钟</h2>
+<p class="lead">视频渲染是极重的计算。同样的工程，写法不同能差好几倍时间。下面是官方文档给出的提速点，按收益从高到低排。</p>
+
+<h3>① 用 --concurrency 并发渲染（收益最大）</h3>
+<p>Remotion 会开多个浏览器实例并行渲染。默认值按你的 CPU 逻辑核数定，但<b>最优值不一定是核数</b>——用官方基准测试命令量一下：</p>
+<pre class="ref"># 自动测出最优并发数（渲染多次取最快）
+npx remotion benchmark src/index.ts MyComp --concurrencies=2,4,6,8
+
+# 用找到的最优值渲染
+npx remotion render MyComp out.mp4 --concurrency=6</pre>
+<div class="cap">命令参考 · 并发太高会和系统调度抢资源，反而更慢。</div>
+<pre>def wall_clock(frames, concurrency, frame_ms=180, overhead=6.0):
+    """估算渲染实际耗时（秒）：帧数/并发 x 单帧耗时 + 启动开销。"""
+    return frames / concurrency * frame_ms / 1000 + overhead
+
+frames = 1800            # 60 秒 @30fps
+print(f"{'并发':>4} {'预估耗时':>9} {'相对串行':>10}")
+seq = wall_clock(frames, 1)
+for c in [1, 2, 4, 6, 8, 12]:
+    t = wall_clock(frames, c)
+    print(f"{c:>4} {t:>7.1f}s {seq / t:>9.1f}x")
+
+print("\n注意：并发不是越大越好。超过物理核数后收益迅速衰减，")
+print("因为每个实例都要启动浏览器、抢 CPU。用 benchmark 找拐点。")
+</pre>
+<div class="cap">Python 代码块 · 可运行。改 frame_ms 贴近你的机器。</div>
+
+<h3>② 视频素材用 OffthreadVideo（不是 &lt;Video&gt;）</h3>
+<p>视频是最大的性能杀手。旧的 <code class="inl">&lt;Video&gt;</code> 会让浏览器在主线程里"跳转解码器到某一帧"，又慢又抖。<b>改用 <code class="inl">&lt;OffthreadVideo&gt;</code></b>：它用 ffmpeg 在独立线程抽帧，再当图片注入，<b>更快、更确定性</b>。新版更推荐 <code class="inl">@remotion/media</code> 的 Video。</p>
+<table>
+<tr><th>组件</th><th>速度</th><th>适用</th></tr>
+<tr><td><code class="inl">@remotion/media</code> 的 Video</td><td>最快（官方推荐）</td><td>新版项目首选</td></tr>
+<tr><td><code class="inl">OffthreadVideo</code></td><td>快、确定性好</td><td>需要稳定逐帧的渲染</td></tr>
+<tr><td><code class="inl">&lt;Video&gt;</code></td><td>慢、可能抖</td><td>只在本地预览用</td></tr>
+</table>
+<div class="note"><b>小代价：</b><code class="inl">OffthreadVideo</code> 在 Studio 里拖动预览时可能显示黑帧（抽帧是异步的）。所以常见做法是：<b>开发时用 &lt;Video&gt; 看效果，渲染时切 OffthreadVideo</b>。</div>
+
+<h3>③ 避开 GPU 特效（云渲染尤其重要）</h3>
+<p>以下效果依赖 GPU：WebGL（Three.js）、Canvas 绘图、以及被 GPU 加速的 CSS（<code class="inl">box-shadow</code>、<code class="inl">text-shadow</code>、<code class="inl">linear-gradient</code>、<code class="inl">filter: blur()</code>）。<b>云服务器没有 GPU 时，这些会变成瓶颈</b>。解决：把复杂效果"预渲染成一张图"再贴上去。</p>
+
+<h3>④ 注意：useMemo 不能跨帧缓存</h3>
+<p>这是个反直觉的坑。每一帧都是<b>全新的 React 渲染</b>，<code class="inl">useMemo(() =&gt; ..., [])</code> 的结果<b>不会在帧与帧之间保留</b>。如果你的组件里有"处理大数据"的昂贵计算，它会<b>每一帧都重算一遍</b>。</p>
+<pre>def cost_per_frame(n_items, ms_per_item=0.5, frames=1800):
+    """演示：每帧都重算 vs 只算一次 的总代价差异。"""
+    per = n_items * ms_per_item
+    every_frame = per * frames / 1000
+    once = per / 1000
+    return per, every_frame, once
+
+n = 5000
+per, ef, once = cost_per_frame(n)
+print(f"每帧重算 {n} 条数据，单帧耗时 {per:.0f}ms")
+print(f"1800 帧总共浪费: {ef:.0f}s（近 {ef/60:.1f} 分钟）")
+print(f"如果只算一次: {once:.2f}s")
+print(f"\n差 {ef/once:.0f} 倍！正确做法：把重计算移到组件外，")
+print("或用 calculateMetadata 预先算好，通过 props 传进来。")
+</pre>
+<div class="cap">Python 代码块 · 可运行。这就是"代码写法决定渲染速度"的实证。</div>
+<pre class="ref">// ✅ 正确：在 calculateMetadata 里算一次，传进 props
+export const calculateMetadata = ({ props }) =&gt; ({
+  props: { ...props, top10: heavyProcess(props.data) },
+});</pre>
+
+<h3>⑤ 编码与分辨率的选择</h3>
+<table>
+<tr><th>选择</th><th>影响</th></tr>
+<tr><td><code class="inl">--image-format=jpeg</code></td><td>比 png 快很多（png 只在需要透明时用）</td></tr>
+<tr><td>避免 WebM vp8/vp9</td><td>压缩强但编码极慢，出片优先 H.264</td></tr>
+<tr><td><code class="inl">--scale=0.5</code></td><td>半分辨率渲染，速度约翻倍（草稿/预览用）</td></tr>
+<tr><td><code class="inl">--log=verbose</code></td><td>列出最慢的帧，定位瓶颈</td></tr>
+</table>
+<div class="src">来源：Remotion 官方 Performance Tips 与 rendercomp.com 渲染基准分析（2026）。</div>
+</section>
+
+<section id="cmd">
+<h2>7. 渲染命令详解（照抄版）</h2>
+<pre class="ref"># 最小可用
+npx remotion render MyComp out/video.mp4
+
+# 草稿：半分辨率 + 快速编码，1 分钟出片看效果
+npx remotion render MyComp out/draft.mp4 --scale=0.5 --image-format=jpeg
+
+# 正式：指定并发 + 高质量
+npx remotion render MyComp out/final.mp4 --concurrency=6 --crf=18
+
+# 只渲一段（调试某几秒）
+npx remotion render MyComp out/part.mp4 --frames=0-90
+
+# 参数化批量：传 props 生成不同版本
+npx remotion render MyComp out/user-42.mp4 --props='{"name":"张三","score":95}'
+
+# 每次渲染前先看渲染速度基准
+npx remotion benchmark src/index.ts MyComp</pre>
+<div class="cap">命令参考 · 在你的项目根目录执行。</div>
+<div class="tip"><b>批量生成的正确姿势：</b>把 <code class="inl">calculateMetadata</code> + <code class="inl">defaultProps</code> 配好，然后写一个 Node 脚本循环 <code class="inl">renderMedia()</code>（来自 <code class="inl">@remotion/renderer</code>），每条传不同 props。一次跑出 1000 条，就是"生产力"。</div>
+</section>
+
+<section id="anti">
+<h2>8. 反模式速查 + 排错</h2>
+<table>
+<tr><th>问题</th><th>原因</th><th>修复</th></tr>
+<tr><td>渲染出来动画不动</td><td>用了 CSS transition/Tailwind animate</td><td>改 interpolate</td></tr>
+<tr><td>透明度 &gt;1 或元素飞出去</td><td>忘了 extrapolateRight:"clamp"</td><td>补上 clamp</td></tr>
+<tr><td>换 fps 后时序全乱</td><td>写死帧数</td><td>改成 秒 × fps</td></tr>
+<tr><td>每次渲染结果不一样</td><td>用了 Date.now / 随机数</td><td>改用帧号；随机用 seedrandom</td></tr>
+<tr><td>子场景动画时间错位</td><td>在 Sequence 外算了全局帧</td><td>Sequence 内帧自动从 0，直接按局部写</td></tr>
+<tr><td>渲染极慢</td><td>并发没调 / 用了 &lt;Video&gt; / 每帧重算大数据</td><td>benchmark 定并发 + OffthreadVideo + 预处理数据</td></tr>
+<tr><td>图片不显示</td><td>没走 staticFile()</td><td>public/ 素材一律 staticFile()</td></tr>
+</table>
+</section>
+
+<section id="case">
+<h2>9. 端到端案例：一条 30 秒的产品介绍片</h2>
+<ol class="steps">
+<li><b>拆场景</b>：3 个 Sequence —— 片头（3s，标题淡入+滑入）、主体（20s，产品图+数据滚动）、结尾（5s，CTA 弹入）。</li>
+<li><b>先搭静态布局</b>：不加任何动画，把三屏摆好看（字号、留白、配色）。深色底 + 一个亮色强调最稳。</li>
+<li><b>加动画</b>：片头用配方 2（slide up），数据用配方 5（count up），结尾用 spring 弹入。克制——每屏最多 2 种。</li>
+<li><b>配乐</b>：<code class="inl">&lt;Audio src={staticFile("bgm.mp3")} /&gt;</code>，需要时用 interpolate 做淡入淡出。</li>
+<li><b>草稿渲染</b>：<code class="inl">--scale=0.5 --image-format=jpeg</code>，1 分钟内看节奏对不对。</li>
+<li><b>正式渲染</b>：<code class="inl">--concurrency</code> 调到 benchmark 的最优值，出 1080p 终版。</li>
+</ol>
+<p class="lead"><b>一句话总结：</b>Remotion 的心法就是<b>「视频 = 关于帧号的纯函数」</b>。把每个动画都写成"第 f 帧该是多少"，把所有变量变成 props，你就能批量产出成千上万条一致的视频——这是传统剪辑做不到的。</p>
+</section>
+
+</main>
+</div>
+<script>
+(function(){
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.side a'));
+  var secs = links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+  function upd(){
+    var y = window.scrollY + 100, cur = 0;
+    secs.forEach(function(s, i){ if (s && s.offsetTop <= y) cur = i; });
+    links.forEach(function(a, i){ a.classList.toggle('on', i === cur); });
+  }
+  window.addEventListener('scroll', upd, {passive:true}); upd();
+})();
+</script>
+<script src="./_pyrun.js" defer data-pyrun="loader"></script>
+</body>
+</html>

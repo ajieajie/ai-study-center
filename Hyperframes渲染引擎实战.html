@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<!-- 版本：v2.0  课程页 · 数据截至 2026-11，来源见各节标注 · 面向零基础 -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hyperframes 渲染引擎实战（小白版） · 学习中心</title>
+<style>
+:root{
+  --bg:#0a0e17;--bg2:#0f1522;--card:#151c2b;--card2:#1b2436;--line:#243047;
+  --ink:#e6edf7;--soft:#8b98b3;--dim:#5d6b87;--brand:#8b63e0;--brand2:#4d6bfe;
+  --accent:#ff7a59;--ok:#3fb950;--warn:#d29922;--cyan:#39c5cf;--red:#f85149;
+  --mono:"Cascadia Code","JetBrains Mono",Consolas,"Courier New",monospace;
+  --sans:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.78}
+a{color:var(--brand2);text-decoration:none}a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:50;background:rgba(15,21,34,.94);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);padding:14px 26px}
+header h1{font-size:19px;letter-spacing:.3px}
+header .sub{font-size:12px;color:var(--dim);margin-top:2px}
+.badge{display:inline-block;font-family:var(--mono);font-size:10px;color:var(--cyan);
+  border:1px solid #1d4a52;background:#0e2328;border-radius:5px;padding:1px 7px;margin-left:8px;vertical-align:2px}
+.layout{display:flex;max-width:1440px;margin:0 auto}
+nav.side{width:262px;flex:0 0 262px;position:sticky;top:74px;align-self:flex-start;
+  height:calc(100vh - 74px);overflow-y:auto;padding:22px 14px 40px;border-right:1px solid var(--line)}
+nav.side .grp{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin:16px 10px 7px}
+nav.side a{display:block;padding:6px 10px;border-radius:7px;color:var(--soft);font-size:13px;line-height:1.4;border-left:2px solid transparent}
+nav.side a:hover{background:var(--card);color:var(--ink);text-decoration:none}
+nav.side a.on{background:rgba(111,66,193,.14);color:var(--ink);border-left-color:var(--brand)}
+main.doc{flex:1;min-width:0;padding:28px 42px 100px;max-width:1040px}
+section{margin-bottom:40px;scroll-margin-top:78px}
+h2{font-size:22px;margin:0 0 14px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+h3{font-size:16px;margin:24px 0 9px;color:#dfe8f7}
+p{margin:9px 0;color:#c9d4e8}
+.lead{font-size:15.5px;color:var(--soft);background:var(--card);border-left:3px solid var(--brand);padding:14px 18px;border-radius:0 10px 10px 0;margin:14px 0}
+code.inl{font-family:var(--mono);font-size:.9em;background:var(--card2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;color:var(--cyan)}
+.term{border-bottom:1px dotted var(--dim);cursor:help;color:#dbe6f7}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card .t{font-size:13px;font-weight:700;color:#a988f0;margin-bottom:5px}
+.card .d{font-size:12.5px;color:var(--soft);line-height:1.62}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{background:var(--card2);color:var(--ink);font-weight:600}td{color:var(--soft)}td b{color:var(--ink)}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.acc{color:var(--accent)}.rd{color:var(--red)}
+pre{background:#090d16;border:1px solid var(--line);border-radius:9px;padding:14px 16px;overflow-x:auto;
+  font-family:var(--mono);font-size:12.5px;line-height:1.65;color:#cddcf0;margin:10px 0 4px;white-space:pre}
+pre.ref{background:#0c1019;color:#9fb0cc;border-style:dashed}
+.cap{font-size:11.5px;color:var(--dim);margin:2px 0 14px}
+.note{background:rgba(210,153,34,.08);border:1px solid #4a3a17;border-radius:8px;padding:11px 15px;font-size:13px;color:#e0c98a;margin:12px 0}
+.tip{background:rgba(63,185,80,.07);border:1px solid #1d4526;border-radius:8px;padding:11px 15px;font-size:13px;color:#a8e0b4;margin:12px 0}
+.danger{background:rgba(248,81,73,.08);border:1px solid #5a2321;border-radius:8px;padding:11px 15px;font-size:13px;color:#ffb3ae;margin:12px 0}
+.steps{counter-reset:s;list-style:none;margin:10px 0}
+.steps li{position:relative;padding:8px 0 8px 36px;color:#c9d4e8;font-size:14px}
+.steps li:before{counter-increment:s;content:counter(s);position:absolute;left:0;top:9px;width:24px;height:24px;background:var(--card2);border:1px solid var(--line);border-radius:50%;text-align:center;line-height:22px;font-family:var(--mono);font-size:11px;color:var(--brand)}
+.src{font-size:11px;color:var(--dim);font-style:italic;margin-top:6px}
+.kbd{font-family:var(--mono);font-size:11px;background:var(--card2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;color:var(--soft)}
+@media(max-width:900px){nav.side{display:none}main.doc{padding:20px 18px 80px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Hyperframes · 用 HTML 直接出片（小白版）<span class="badge">v2.0 · 2026-11</span></h1>
+  <div class="sub">会写网页就会做视频：一个 HTML 文件，渲染成 mp4</div>
+</header>
+<div class="layout">
+<nav class="side">
+  <div class="grp">先搞清它是什么</div>
+  <a href="#what">0. 它到底是个啥</a>
+  <a href="#why">1. 为什么 AI 特别爱它</a>
+  <a href="#determinism">2. 确定性：凭什么逐帧一致</a>
+  <div class="grp">写对一个 composition</div>
+  <a href="#rules">3. 三条铁律</a>
+  <a href="#gsap">4. GSAP 时间轴与时长陷阱</a>
+  <div class="grp">动手</div>
+  <a href="#quickstart">5. 装好跑起来</a>
+  <a href="#lab">6. 四个可运行实验</a>
+  <div class="grp">高效生产（重点）</div>
+  <a href="#perf">7. 一次生成 100 条</a>
+  <div class="grp">收尾</div>
+  <a href="#pitfalls">8. 踩坑速查</a>
+  <a href="#local">9. 本机环境提示</a>
+  <a href="#case">10. 端到端案例</a>
+</nav>
+<main class="doc">
+
+<section id="what">
+<h2>0. 它到底是个啥</h2>
+<p class="lead"><b>一句话：Hyperframes 是一个"把 HTML 变成 mp4"的渲染引擎。</b>你写一个 HTML 文件——里面有图层、有文字、有 GSAP 动画——它逐帧拍下来，输出成视频。由 HeyGen 开源，Apache-2.0 协议，可商用。</p>
+<p>换个说法：<b>剪辑软件是"人操作界面"，Hyperframes 是"代码描述画面"</b>。你把"第 3 秒出现标题、第 6 秒标题淡出、第 8 秒飞入产品图"写成 HTML 属性 + 一段 JS 时间轴，剩下的交给它。</p>
+
+<h3>先排除一个致命的误会：三个同名项目</h3>
+<p>搜 "hyperframes" 会跳出好几个完全不同的东西，装错了会浪费一晚上：</p>
+<table>
+<tr><th>域名 / 仓库</th><th>它是什么</th><th>要不要用</th></tr>
+<tr><td><b>hyperframes.app</b> / GitHub <code class="inl">heygen-com/hyperframes</code></td><td>HeyGen 开源的 HTML→视频 CLI + 渲染引擎。本页讲的就是它</td><td class="ok">✅ 就是它</td></tr>
+<tr><td><b>hyper-frames.com</b>（注意中间有横线）</td><td>一个"多模型 AI 视频画布"产品，网页端拖拽生成，闭源</td><td class="rd">❌ 不是同一个</td></tr>
+<tr><td>各类叫 hyperframe 的论文 / 图形学库</td><td>超立方体、帧缓冲等学术概念</td><td class="rd">❌ 无关</td></tr>
+</table>
+<div class="note">判断方法：看仓库地址是不是 <code class="inl">github.com/heygen-com/hyperframes</code>，看 CLI 命令是不是 <code class="inl">npx hyperframes render</code>。对得上才是。</div>
+
+<h3>它在你工具箱里的位置</h3>
+<p>视频生产其实是两件事：<b>造素材</b> 和 <b>拼成片</b>。三个工具各占一段：</p>
+<div class="grid">
+  <div class="card"><div class="t">ComfyUI = 造素材</div><div class="d">生成实拍质感的镜头：人物、风景、产品转动。输出一堆几秒的片段。</div></div>
+  <div class="card"><div class="t">Remotion = 用 React 拼片</div><div class="d">组件化、类型安全、适合做成 SaaS 功能嵌进网站。要会一点 React。</div></div>
+  <div class="card"><div class="t">Hyperframes = 用 HTML 拼片</div><div class="d">一个 HTML 文件搞定，门槛最低，AI 最容易一次写对。适合批量出片。</div></div>
+</div>
+<p>所以它不是 Remotion 的"升级版"，而是<b>同一件事的另一条路</b>：Remotion 走"程序"，Hyperframes 走"文档"。你后面会看到——对"让 AI 帮我写"这个场景，文档这条路赢得很彻底。</p>
+</section>
+
+<section id="why">
+<h2>1. 为什么 AI 特别爱它</h2>
+<p class="lead">核心原因只有一句：<b>HTML + CSS 是大模型见过最多的语言，没有之一。</b></p>
+<p>互联网上每一张网页都是 HTML。模型训练时读过的 HTML 比读过的 React 组件多几个数量级。这意味着：<b>你让 AI 写"一个红色标题居中、3 秒后淡出"的 HTML，它几乎不会写错；让它写同样效果的 React 组件，它更容易漏掉 import、写错 hook、搞乱 props 类型。</b></p>
+
+<table>
+<tr><th>对比项</th><th>Remotion（React）</th><th>Hyperframes（HTML）</th></tr>
+<tr><td>写一个工程需要的文件</td><td>package.json + tsconfig + Root.tsx + Composition.tsx + ...</td><td><b>1 个 .html</b></td></tr>
+<tr><td>AI 一次写对率</td><td>中（易漏 import / 类型错）</td><td class="ok">高（HTML 是它的母语）</td></tr>
+<tr><td>构建工具链</td><td>webpack/vite + TS 编译</td><td>不需要，浏览器直接能开</td></tr>
+<tr><td>团队协作</td><td>要求都懂 React</td><td>设计师也能读、能改</td></tr>
+<tr><td>复杂交互状态</td><td class="ok">强（真程序）</td><td>弱（HTML 属性表达能力有限）</td></tr>
+</table>
+
+<p>Hyperframes 官方把自己定位成 <b>"agent-native"（智能体原生）</b>：它假设写这个 HTML 的不是人，而是 AI。所以它把所有"坑"都收敛成三条硬规则（下一节讲），让 AI 只要记住三条就不会写出垃圾。</p>
+
+<div class="tip"><b>上手顺序建议：</b>如果你只是想"把一堆文字/图片做成一条好看的产品片"，直接用 Hyperframes；如果你要做"用户填表单 → 网站自动生成视频"这种产品功能，用 Remotion。别两个都学，先用一个做出一条完整片子。</div>
+</section>
+
+<section id="determinism">
+<h2>2. 确定性：凭什么能逐帧一致</h2>
+<p>"确定性渲染"（<span class="term" title="deterministic rendering：同样的输入永远产出逐像素相同的输出">deterministic rendering</span>）听起来很学术，其实就一句：<b>同一个文件，今天渲染和明天渲染，第 137 帧的每一个像素都一样。</b></p>
+<p>为什么重要？因为你要批量出 1000 条片子、要在 CI 里自动跑、要"改一个字只重渲染那一段"。只要有一帧不确定，你就没法信任产出。</p>
+
+<h3>它做到的原理：把时间"冻结"成帧号</h3>
+<p>普通网页动画靠"真实时间流逝"推进——JS 读 <code class="inl">Date.now()</code>，CSS 按墙上时钟插值。渲染视频时这条路走不通：引擎是"跳到第 100 帧，问一句现在该长什么样"，浏览器根本没经历过那 3.3 秒。</p>
+<p class="lead">Hyperframes 的做法：<b>把时钟彻底拿走，只剩一个数 —— 帧号。</b>第 N 帧对应的时刻一律按 <code class="inl">frame = floor(time × fps)</code> 算出来，喂给 GSAP 时间轴，时间轴立刻跳到那一刻并渲染。没有真实时间，就没有"不确定"。</p>
+
+<pre>import math
+
+FPS = 30
+
+def frame_at(t, fps=FPS):
+    """时刻(秒) -> 帧号。必须向下取整，且加一个极小量防止浮点误差掉帧。"""
+    return math.floor(t * fps + 1e-9)
+
+print("时间 -> 帧号")
+for t in [0.0, 0.0166, 0.0167, 0.0333, 0.0334, 0.5, 1.0, 2.9999, 10.0]:
+    print(f"  t={t:&lt;7} -> frame {frame_at(t):&gt;3}")
+
+print("\n为什么必须 floor，不能 round：")
+for t in [0.0166, 0.0167, 0.0500]:
+    raw = t * FPS
+    print(f"  t={t} x30={raw:.3f}  floor={math.floor(raw)}  round={round(raw)}")
+
+print("\n结论：round 会让相邻两帧算出同一个号（重复拍），")
+print("      也会跳号（某一帧被漏掉）。floor 保证 0,1,2,3... 严格递增、一帧不漏。")
+</pre>
+<div class="cap">Python 代码块 · 可运行。改动 FPS 看看帧号怎么变。</div>
+
+<h3>代价：这三样东西从此不能碰</h3>
+<table>
+<tr><th>禁用</th><th>为什么</th><th>替代做法</th></tr>
+<tr><td>CSS <code class="inl">transition</code> / <code class="inl">animation</code></td><td>靠墙上时钟推进，跳到某帧时直接呈现终态</td><td>全部改用 GSAP 时间轴驱动</td></tr>
+<tr><td><code class="inl">Math.random()</code></td><td>每次渲染结果不同，无法复现</td><td>用固定种子，或把随机值写死进数据</td></tr>
+<tr><td><code class="inl">requestAnimationFrame</code> / <code class="inl">setTimeout</code></td><td>依赖真实刷新节奏，渲染时不存在</td><td>写成 GSAP tween，按时间轴走</td></tr>
+</table>
+<div class="danger"><b>最常见的翻车：</b>预览里动画很顺，渲染出来全静止。99% 是因为用了 CSS transition 或 setTimeout。<b>记住：在 Hyperframes 里，只有 GSAP 时间轴算"动画"，CSS 动的都不算。</b></div>
+</section>
+
+<section id="rules">
+<h2>3. 三条铁律</h2>
+<p class="lead">Hyperframes 靠"读 HTML 属性"来理解你的画面结构。<b>属性写错，它就不认为那是图层/动画，直接忽略。</b>所以只有三条规则，务必背下来。</p>
+
+<h3>铁律一：根节点必须有三个属性</h3>
+<p>最外层的 <code class="inl">div</code> 必须声明"我是哪个 composition、我多大"。这三个属性等于给引擎一张图纸的标题栏。</p>
+<pre class="ref">&lt;div id="stage"
+     data-composition-id="my-video"
+     data-width="1080"
+     data-height="1920"&gt;
+  ...所有内容...
+&lt;/div&gt;</pre>
+<div class="cap">虚线框 = 参考代码，不可在此运行。1080×1920 是竖屏（抖音/Reels），1920×1080 是横屏。</div>
+<p><b>漏掉的后果：</b>引擎找不到根，报"no composition found"，或画布大小是 0×0 渲染出黑屏。</p>
+
+<h3>铁律二：每个要"按时间出现"的元素都要是 clip</h3>
+<p>不是所有元素都要。只有那些<b>有自己出现时间</b>的图层（标题、字幕条、贴片图）才需要。四个属性缺一不可：</p>
+<pre class="ref">&lt;div class="clip"
+     data-start="2.0"
+     data-duration="3.0"
+     data-track-index="1"&gt;
+  这一段从第 2 秒开始，持续 3 秒
+&lt;/div&gt;</pre>
+<table>
+<tr><th>属性</th><th>含义</th><th>单位</th><th>典型错法</th></tr>
+<tr><td><code class="inl">class="clip"</code></td><td>标记"这是一个时间图层"</td><td>—</td><td>只写 data-* 忘了 class</td></tr>
+<tr><td><code class="inl">data-start</code></td><td>第几秒开始出现</td><td>秒（带小数）</td><td>写成帧号（30 而不是 1.0）</td></tr>
+<tr><td><code class="inl">data-duration</code></td><td>持续多少秒</td><td>秒</td><td>写成结束时间（3 而非 1）</td></tr>
+<tr><td><code class="inl">data-track-index</code></td><td>放在第几条轨道（同类别撞号）</td><td>整数，从 0 开始</td><td>所有 clip 都填 0 → 互相顶掉</td></tr>
+</table>
+<div class="note"><b>类比：</b><code class="inl">data-start/duration</code> 是"入场/停留时间"，<code class="inl">data-track-index</code> 是"放第几条轨"。跟剪辑软件里的轨道一模一样——同一轨道同一时刻只能有一个片段。</div>
+
+<h3>铁律三：GSAP 时间轴必须暂停，并挂到 window.__timelines</h3>
+<p>这是最容易漏、也最难自己 debug 的一条。<b>引擎要自己控制时间轴走到第几秒，所以时间轴绝对不能自己开始播。</b></p>
+<pre class="ref">&lt;script&gt;
+  const tl = gsap.timeline({ paused: true });   // 必须暂停
+  tl.to("#title", { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" }, 0.5);
+
+  // 必须注册，名字要和 data-composition-id 对应
+  window.__timelines = window.__timelines || {};
+  window.__timelines["my-video"] = tl;
+&lt;/script&gt;</pre>
+<div class="cap">虚线框 = 参考代码。<code class="inl">paused: true</code> 漏了 → 渲染时动画已经播完，只有最后一帧的样子；没挂 <code class="inl">__timelines</code> → 引擎根本找不到你的动画，全部静止。</div>
+
+<h3>现在跑一个校验器，把三条规则变成代码</h3>
+<p>人眼检查容易漏。下面这段把一个 composition 的 HTML 字符串丢进去，它会告诉你违反了哪几条：</p>
+<pre class="python">import re
+
+def check_composition(html):
+    """按三条铁律体检一段 composition HTML，返回问题列表。"""
+    problems = []
+
+    # 铁律一：根节点三个属性
+    root = re.search(r'&lt;div[^&gt;]*data-composition-id[^&gt;]*&gt;', html)
+    if not root:
+        problems.append("铁律一：找不到带 data-composition-id 的根节点")
+    else:
+        tag = root.group(0)
+        for attr in ("data-width", "data-height"):
+            if attr not in tag:
+                problems.append(f"铁律一：根节点缺少 {attr}")
+        if not re.search(r'data-width="\d+"', tag):
+            problems.append("铁律一：data-width 不是纯数字")
+
+    # 铁律二：每个 clip 的四个属性
+    clip_tags = re.findall(r'&lt;div[^&gt;]*class="[^"]*\bclip\b[^"]*"[^&gt;]*&gt;', html)
+    if not clip_tags:
+        problems.append("铁律二：一个 clip 都没有（是不是忘了 class=\"clip\"？）")
+    for i, tag in enumerate(clip_tags, 1):
+        miss = [a for a in ("data-start", "data-duration", "data-track-index")
+                if a not in tag]
+        if miss:
+            problems.append(f"铁律二：第 {i} 个 clip 缺少 {', '.join(miss)}")
+
+    # 铁律三：时间轴暂停 + 已注册
+    if "gsap.timeline" not in html:
+        problems.append("铁律三：没有找到 gsap.timeline(...)")
+    elif not re.search(r'paused\s*:\s*true', html):
+        problems.append("铁律三：时间轴没有 paused: true，会自己播完")
+    if "__timelines" not in html:
+        problems.append("铁律三：没有挂到 window.__timelines，引擎找不到动画")
+
+    return problems
+
+
+GOOD = '''
+&lt;div id="stage" data-composition-id="demo" data-width="1080" data-height="1920"&gt;
+  &lt;div class="clip" data-start="0" data-duration="2.5" data-track-index="0"&gt;标题&lt;/div&gt;
+  &lt;div class="clip" data-start="2.0" data-duration="2.0" data-track-index="1"&gt;副标题&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+const tl = gsap.timeline({ paused: true });
+window.__timelines = { demo: tl };
+&lt;/script&gt;
+'''
+
+BAD = '''
+&lt;div data-width="1080"&gt;
+  &lt;div data-start="0" data-duration="2.5"&gt;标题&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+const tl = gsap.timeline({});
+&lt;/script&gt;
+'''
+
+for name, sample in (("正确样例", GOOD), ("错误样例", BAD)):
+    issues = check_composition(sample)
+    print(f"\n{name}：{'通过 ✅' if not issues else str(len(issues)) + ' 个问题 ❌'}")
+    for it in issues:
+        print("   -", it)
+</pre>
+<div class="cap">Python 代码块 · 可运行。把 BAD 改成 GOOD 的样子，看问题一条条消失。</div>
+</section>
+
+<section id="gsap">
+<h2>4. GSAP 时间轴与时长陷阱</h2>
+<p>GSAP（GreenSock Animation Platform）是一个做网页动画的老牌库。你只需要用它的 4 个方法：</p>
+<table>
+<tr><th>方法</th><th>干什么</th><th>例子</th></tr>
+<tr><td><code class="inl">gsap.timeline({paused:true})</code></td><td>建一个时间轴容器</td><td>—</td></tr>
+<tr><td><code class="inl">tl.to(target, vars, at)</code></td><td>把元素从当前状态变到目标状态</td><td><code class="inl">tl.to("#t",{opacity:1},0.5)</code>：第 0.5 秒开始变</td></tr>
+<tr><td><code class="inl">tl.from(target, vars, at)</code></td><td>从指定状态回到"原本"状态</td><td><code class="inl">tl.from("#t",{y:60},1)</code>：从下方 60px 升上来</td></tr>
+<tr><td><code class="inl">tl.set(target, vars, at)</code></td><td>瞬时设置，不占时间</td><td>常用它给时间轴"补尾巴"</td></tr>
+</table>
+<p>第三个参数 <code class="inl">at</code> 是"第几秒开始"（绝对时间），不是"上一个结束后多久"。想接在上一段后面，用 <code class="inl">"-=0.3"</code> 这种相对写法，或干脆自己算绝对秒数。</p>
+
+<h3>时长陷阱：视频长度 = 时间轴长度，不是画面长度</h3>
+<p class="lead">很多人写完发现：<b>想要 10 秒，导出来只有 3 秒。</b>因为 Hyperframes 的 composition 时长<b>严格等于</b> GSAP 时间轴的 <code class="inl">duration()</code>——最后一个 tween 在第 3 秒结束，视频就是 3 秒，后面的黑场一律被砍掉。</p>
+<p>解决办法只有一个：<b>在末尾补一个空 tween，把时间轴撑到你想要的长度。</b></p>
+<pre class="ref">// 最后一个动画在 3.2 秒结束，但你要 10 秒
+tl.to("#logo", { opacity: 1, duration: 0.5 }, 3.2);
+
+// 补一个"什么都不做"的 set，把时间轴撑到 10 秒
+tl.set({}, {}, 10);
+
+// 此时 tl.duration() === 10
+</pre>
+<div class="cap">虚线框 = 参考代码。<code class="inl">tl.set({}, {}, 10)</code> 的意思是"在第 10 秒设置一个空对象上的空属性"——没有视觉变化，但拉长了总时长。这是 Hyperframes 里最常用的一个"咒语"。</div>
+
+<pre>def timeline_duration(clips):
+    """按 clip 的 start + duration 算出内容真实占用的秒数。"""
+    if not clips:
+        return 0.0
+    return max(c["start"] + c["duration"] for c in clips)
+
+
+def plan_timeline(clips, target=None, tail_hold=1.0):
+    """检查内容长度与目标长度是否一致；给出需要补的尾巴。"""
+    content = timeline_duration(clips)
+    target = target if target is not None else content + tail_hold
+    gap = round(target - content, 3)
+    return content, target, gap
+
+
+clips = [
+    {"name": "标题", "start": 0.0, "duration": 2.2},
+    {"name": "副标题", "start": 1.8, "duration": 2.0},
+    {"name": "产品图", "start": 3.2, "duration": 2.6},
+    {"name": "CTA 按钮", "start": 5.4, "duration": 1.8},
+]
+
+content = timeline_duration(clips)
+print("各片段结束时间：")
+for c in clips:
+    print(f"  {c['name']:&lt;8} {c['start']:.1f}s -&gt; {c['start']+c['duration']:.1f}s")
+
+print(f"\n内容自然结束于 {content:.1f}s")
+print(f"如果不补尾巴，导出视频就只有 {content:.1f} 秒。")
+
+for target in (8.0, 10.0, 15.0):
+    c, t, gap = plan_timeline(clips, target)
+    flag = "要补尾巴" if gap &gt; 0 else "内容已超长，会被裁掉"
+    print(f"  目标 {t:&gt;4.1f}s -&gt; {flag} {abs(gap):.1f}s   tl.set({{}}, {{}}, {t:g})")
+</pre>
+<div class="cap">Python 代码块 · 可运行。这就是"为什么我的视频比预期短"的标准答案。</div>
+
+<h3>另外两个坑：别动画 video 的宽高，别手写嵌套时间轴</h3>
+<table>
+<tr><th>❌ 别这样</th><th>原因</th><th>✅ 改成</th></tr>
+<tr><td><code class="inl">tl.to("video", {width: 800})</code></td><td>HTML video 元素改宽高会触发重新解码，渲染出黑帧或拉伸</td><td>外面套一层 div，动 div 的 <code class="inl">transform: scale()</code></td></tr>
+<tr><td>在一个 tween 里再写 <code class="inl">gsap.timeline()</code> 嵌套</td><td>子时间轴不受父级 <code class="inl">paused</code> 控制，会自己播</td><td>全用 <code class="inl">tl.to(..., at)</code> 平铺，用秒数排</td></tr>
+<tr><td>给元素设 <code class="inl">opacity: 0</code> 后忘记在时间轴里变回 1</td><td>那一层永远看不见，你会以为"渲染丢了内容"</td><td>初始态用 <code class="inl">tl.set(el,{opacity:0},0)</code>，再用 <code class="inl">.to</code> 变回 1</td></tr>
+</table>
+</section>
+
+<section id="quickstart">
+<h2>5. 装好跑起来（照着敲）</h2>
+<p class="lead">需要三样东西：<b>Node.js 22+</b>（跑 CLI）、<b>FFmpeg</b>（编码 mp4）、<b>Chrome/Chromium</b>（逐帧截图用）。少一个都会报错。</p>
+
+<h3>先检查环境</h3>
+<pre class="ref">node -v      # 要 v22 或更高
+npm -v
+ffmpeg -version   # 有输出就行；没有就去 ffmpeg.org 下 Windows 版，解压后把 bin 目录加进 PATH
+</pre>
+<div class="cap">虚线框 = 终端命令，在 PowerShell / Git Bash 里执行。</div>
+<div class="danger"><b>Windows 特别注意：</b>FFmpeg 不是双击安装的软件，是解压即用的绿色包。<b>必须把 <code class="inl">bin</code> 目录加进系统 PATH</b>，否则 CLI 会报 "ffmpeg not found"。改完 PATH 要重开终端才生效。</div>
+
+<h3>四条命令走完第一支片</h3>
+<ol class="steps">
+<li><b>建工程：</b><code class="inl">npx hyperframes init my-video</code><br>会生成一个目录，里面有一个示例 composition 的 HTML，先别改，直接跑通。</li>
+<li><b>预览：</b><code class="inl">cd my-video</code> 然后 <code class="inl">npx hyperframes preview</code><br>起一个本地服务并打开浏览器，你能拖动时间轴逐帧看效果。这一步用来调动画。</li>
+<li><b>渲染：</b><code class="inl">npx hyperframes render</code><br>输出 mp4 到 <code class="inl">out/</code> 目录。第一次会慢，因为要装浏览器依赖。</li>
+<li><b>看参数：</b><code class="inl">npx hyperframes render --help</code><br>不同版本参数有差异，<b>以你本机这一版的 --help 为准</b>，别照抄网上的博客。</li>
+</ol>
+
+<div class="note"><b>为什么一定要先跑通示例再改？</b>因为环境问题（缺 ffmpeg、缺 Chrome、Node 版本低）和代码问题（属性写错）表现出来的错误常常很像。先确认环境 OK，报错就只可能是你的 HTML 有问题，排查范围立刻减半。</div>
+
+<h3>让 AI agent 自动会写（可选但强烈建议）</h3>
+<pre class="ref">npx skills add heygen-com/hyperframes
+</pre>
+<p>这条会把官方的 composition 写法规范装成"技能"，之后你用 Claude Code / WorkBuddy 之类的 agent 时，它写出来的 HTML 会直接符合三条铁律，不用你反复纠正。</p>
+
+<h3>一个最小可渲染的完整文件</h3>
+<p>把下面这段存成 <code class="inl">index.html</code>，就是你以后所有片子的骨架（虚线框，不可在此运行）：</p>
+<pre class="ref">&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"&gt;&lt;/script&gt;
+&lt;style&gt;
+  body { margin:0; background:#0b0e14; color:#fff;
+         font-family:"PingFang SC","Microsoft YaHei",sans-serif; }
+  #stage { position:relative; overflow:hidden; }
+  .clip { position:absolute; inset:0; display:flex;
+          align-items:center; justify-content:center; }
+  h1 { font-size:96px; letter-spacing:-2px; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+
+&lt;div id="stage" data-composition-id="first" data-width="1080" data-height="1920"&gt;
+  &lt;div class="clip" data-start="0" data-duration="4" data-track-index="0"&gt;
+    &lt;h1 id="title"&gt;你好，Hyperframes&lt;/h1&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+  const tl = gsap.timeline({ paused: true });
+
+  tl.set("#title", { opacity: 0, y: 40 }, 0);
+  tl.to("#title", { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" }, 0.2);
+  tl.to("#title", { opacity: 0, duration: 0.5 }, 3.2);
+
+  tl.set({}, {}, 4);            // 把时长撑到 4 秒
+
+  window.__timelines = window.__timelines || {};
+  window.__timelines["first"] = tl;
+&lt;/script&gt;
+
+&lt;/body&gt;
+&lt;/html&gt;</pre>
+<div class="cap">这一份里有全部三条铁律：根节点三属性、clip 四属性、paused + __timelines。改文字就能用。</div>
+<div class="tip"><b>先记住这个结构比例：</b>90% 的片子都是"若干 clip 叠起来 + 一条时间轴排它们"。你现在看到的就是全部了，剩下的是审美和耐心，不是新知识。</div>
+</section>
+
+<section id="lab">
+<h2>6. 四个可运行实验</h2>
+<p>HTML 部分没法在浏览器课程页里真跑（需要 npm 工程），所以我把<b>背后真正要算的东西</b>用 Python 复刻出来。每个实验都能改数字、立刻看结果。</p>
+
+<h3>实验一：ease 曲线到底是什么手感</h3>
+<p>GSAP 的 <code class="inl">ease</code> 参数控制"快慢节奏"。<code class="inl">power2.out</code> 的意思是"起步快、结尾慢"（像电梯停靠）。下面是它的数学定义——你不需要背公式，但要能看出区别：</p>
+<pre>import math
+
+def linear(t):          return t
+def power1_out(t):      return 1 - (1 - t) ** 1
+def power2_out(t):      return 1 - (1 - t) ** 2
+def power3_out(t):      return 1 - (1 - t) ** 3
+def expo_out(t):        return 1 - 2 ** (-10 * t)
+def back_out(t):        return max(0.0, 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2)
+
+curves = [("linear", linear), ("power1", power1_out), ("power2", power2_out),
+          ("power3", power3_out), ("expo", expo_out), ("back", back_out)]
+
+print("进度 t -> 已完成百分比（数字越大越靠前）")
+print(f"{'t':&lt;6}" + "".join(f"{n:>10}" for n, _ in curves))
+for i in range(0, 11):
+    t = i / 10
+    row = "".join(f"{fn(t)*100:>9.1f}%" for _, fn in curves)
+    print(f"{t:&lt;6.1f}{row}")
+
+print("\n读法：")
+print("  linear   = 匀速，机械感强，适合进度条")
+print("  power2   = 起步快结尾慢，最通用的入场手感")
+print("  expo     = 爆发力最强，适合数字滚动、卡片炸开")
+print("  back     = 结尾会冲过头再弹回（>100%），适合强调按钮")
+</pre>
+<div class="cap">Python 代码块 · 可运行。注意 back 在 t≈0.4~0.9 时超过 100%——那就是"冲过头再弹回"。</div>
+<div class="note"><b>不用记这些函数名。</b>你只需要在 GSAP 里写字符串 <code class="inl">ease: "power2.out"</code>；这个实验是让你<b>知道该选哪个</b>：日常用 power2.out，强调用 back.out，进度条用 none(linear)。</div>
+
+<h3>实验二：从数据生成整段 composition</h3>
+<p>这才是 Hyperframes 的真正价值：<b>片子不是"做"出来的，是"生成"出来的。</b>下面这个函数吃一份数据，吐一个完整 HTML：</p>
+<pre class="python">def build_composition(comp_id, title, subtitle, cta,
+                      width=1080, height=1920, total=8.0):
+    """按三条铁律生成一个可直接渲染的 composition。"""
+    return f'''&lt;div id="stage"
+     data-composition-id="{comp_id}"
+     data-width="{width}"
+     data-height="{height}"&gt;
+
+  &lt;div class="clip" data-start="0" data-duration="3.5" data-track-index="0"&gt;
+    &lt;h1 id="title"&gt;{title}&lt;/h1&gt;
+  &lt;/div&gt;
+  &lt;div class="clip" data-start="2.5" data-duration="3.0" data-track-index="1"&gt;
+    &lt;p id="sub"&gt;{subtitle}&lt;/p&gt;
+  &lt;/div&gt;
+  &lt;div class="clip" data-start="5.5" data-duration="2.5" data-track-index="2"&gt;
+    &lt;button id="cta"&gt;{cta}&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+  const tl = gsap.timeline({{ paused: true }});
+  tl.from("#title", {{ y: 50, opacity: 0, duration: 0.9, ease: "power2.out" }}, 0.2);
+  tl.to("#title", {{ opacity: 0, duration: 0.4 }}, 3.0);
+  tl.from("#sub", {{ y: 30, opacity: 0, duration: 0.7 }}, 2.7);
+  tl.from("#cta", {{ scale: 0.8, opacity: 0, duration: 0.6, ease: "back.out" }}, 5.7);
+  tl.set({{}}, {{}}, {total});
+  window.__timelines = {{ "{comp_id}": tl }};
+&lt;/script&gt;'''
+
+
+html = build_composition(
+    comp_id="ep01",
+    title="一台机器，替代 3 个剪辑师",
+    subtitle="从脚本到成片，全程无需人工",
+    cta="立即试用",
+    total=8.0,
+)
+
+print(html[:520], "\n...\n")
+
+# 自检：三条铁律一个都不能少
+checks = {
+    "根节点三个属性": all(a in html for a in
+        ("data-composition-id", "data-width", "data-height")),
+    "clip 都有轨道号": html.count("data-track-index") == html.count('class="clip"'),
+    "时间轴已暂停": "paused: true" in html,
+    "已注册到 __timelines": "window.__timelines" in html,
+}
+print("自检结果：")
+for k, v in checks.items():
+    print(f"  {'✅' if v else '❌'} {k}")
+print("\n全部通过 = 这个字符串直接存成 html 就能渲染。")
+</pre>
+<div class="cap">Python 代码块 · 可运行。把 title 换掉、total 改成 15，HTML 会跟着变——这就是"批量出片"的最小内核。</div>
+
+<h3>实验三：字幕按字数自动分配时长</h3>
+<p>做口播/解说片时最烦的是"每句停留多久"。原理很简单：<b>中文正常语速约每秒 4~5 个字</b>。按字数分配，读起来就自然。</p>
+<pre class="python">def split_subtitles(text, cps=4.5, min_dur=1.2, max_chars=14):
+    """把一段文案切成字幕条，并按语速分配每条的时长。
+    cps = characters per second，中文字/秒。"""
+    # 先按标点切成句
+    raw, buf = [], ""
+    for ch in text:
+        buf += ch
+        if ch in "，。！？；、":
+            raw.append(buf.strip())
+            buf = ""
+    if buf.strip():
+        raw.append(buf.strip())
+
+    # 太长的句子再按字数硬切
+    chunks = []
+    for s in raw:
+        while len(s) > max_chars:
+            chunks.append(s[:max_chars])
+            s = s[max_chars:]
+        if s:
+            chunks.append(s)
+
+    # 按时长排时间轴
+    t, out = 0.0, []
+    for c in chunks:
+        dur = max(min_dur, round(len(c) / cps, 2))
+        out.append({"text": c, "start": round(t, 2), "duration": dur})
+        t += dur
+    return out, round(t, 2)
+
+
+script = "这台机器能替代三个剪辑师。它不需要休息，不会手抖，也不会在截稿前一小时告诉你素材丢了。你只要给它一份文案。"
+
+subs, total = split_subtitles(script)
+print(f"{'开始':>6} {'时长':>6}  字幕")
+for s in subs:
+    print(f"{s['start']:>6.2f} {s['duration']:>6.2f}  {s['text']}")
+print(f"\n整段共 {len(subs)} 条字幕，总长 {total} 秒")
+print(f"对应帧数（30fps）：{round(total*30)} 帧")
+print("\n这段结果可以直接喂给 data-start / data-duration：")
+for i, s in enumerate(subs[:2]):
+    print(f'  &lt;div class="clip" data-start="{s["start"]}" '
+          f'data-duration="{s["duration"]}" data-track-index="{10+i}"&gt;{s["text"]}&lt;/div&gt;')
+</pre>
+<div class="cap">Python 代码块 · 可运行。改 cps（语速）看总时长怎么变——4.0 偏慢，5.5 偏快。</div>
+
+<h3>实验四：先算清楚要渲染多少帧</h3>
+<p>渲染是逐帧截图，<b>帧数 = 时长 × fps</b>。开始渲染前先把这个数算出来，你就知道该等 1 分钟还是 1 小时。</p>
+<pre>def render_plan(seconds, fps=30, scale=1.0):
+    """算一条片子的帧数与相对工作量（scale 是分辨率缩放）。"""
+    frames = round(seconds * fps)
+    px_per_frame = 1080 * 1920 * scale * scale
+    work = frames * px_per_frame / 1e6
+    return frames, px_per_frame / 1e6, work
+
+
+print(f"{'时长':>6} {'fps':>5} {'帧数':>6} {'每帧像素(M)':>11} {'总工作量':>12}")
+for sec in (5, 15, 30, 60):
+    for fps in (30, 60):
+        f, px, w = render_plan(sec, fps)
+        print(f"{sec:>6}s {fps:>5} {f:>6} {px:>11.1f} {w:>12.0f}")
+
+print("\n规律：时长翻倍 = 工作量翻倍；fps 翻倍 = 再翻倍。")
+print("所以草稿阶段先用 30fps + scale=0.5 试，只有定稿才跑 60fps 全分辨率。")
+</pre>
+<div class="cap">Python 代码块 · 可运行。这个表决定了你的迭代成本。</div>
+</section>
+
+<section id="perf">
+<h2>7. 一次生成 100 条（高效生产）</h2>
+<p class="lead">单条片子做得再漂亮，如果每条都要 20 分钟手工调，它就不是"产品"。<b>效率来自三件事：参数化、并行、复用。</b></p>
+
+<h3>第一层：参数化——把片子变成模板</h3>
+<p>把 HTML 里所有"每条都要变"的东西抽成占位符，剩下的就是模板：</p>
+<table>
+<tr><th>抽出来的变量</th><th>举例</th><th>从哪来</th></tr>
+<tr><td>主标题 / 副标题</td><td>"一台机器替代三个剪辑师"</td><td>产品文案表 / Excel</td></tr>
+<tr><td>数字指标</td><td>"节省 78% 时间"</td><td>数据报表</td></tr>
+<tr><td>品牌色 / logo</td><td>#4d6bfe</td><td>客户档案</td></tr>
+<tr><td>总时长</td><td>8s / 15s / 30s</td><td>投放平台要求</td></tr>
+<tr><td>素材（视频/图）</td><td>product.mp4</td><td>ComfyUI 或客户提供</td></tr>
+</table>
+<p>工程上最常见的做法：模板 =.html 文件，变量放 <code class="inl">data.json</code>，跑一个脚本把两者合并成 100 个 HTML，再循环渲染。<b>脚本用 Node 写 20 行就够：读 json → 替换 → 写文件 → spawn render。</b></p>
+
+<h3>第二层：并行——按 CPU 核数开进程</h3>
+<p>渲染是单进程吃满一个核的活。<b>8 核机器跑 1 个进程，等于浪费 7 个核。</b>外面套一层并发就行：</p>
+<pre class="ref"># Node 版：同时跑 4 个渲染任务（伪代码，按你的 CLI 参数调整）
+const { execFile } = require("child_process");
+const files = ["ep01.html", "ep02.html", "ep03.html", "ep04.html"];
+const N = 4;                       // 并发数 = CPU 核心数 / 2 起试
+
+let i = 0;
+function next() {
+  if (i >= files.length) return;
+  const f = files[i++];
+  execFile("npx", ["hyperframes", "render", f], (err) => {
+    if (err) console.error("失败:", f, err.message);
+    else console.log("完成:", f);
+    next();
+  });
+}
+for (let k = 0; k < N; k++) next();
+</pre>
+<div class="cap">虚线框 = 参考代码。<b>并发数不要超过物理核心数</b>，超了会因内存/浏览器实例争抢而变慢。</div>
+<div class="note"><b>并发有一个隐形上限：内存。</b>每个渲染进程都要启动一个无头 Chrome，大分辨率下单个吃 1~2GB。100 条片子 16GB 内存的机器，并发 4 比并发 16 快得多。</div>
+
+<h3>第三层：复用——哪些能省，哪些不能省</h3>
+<table>
+<tr><th>做法</th><th>收益</th><th>代价</th></tr>
+<tr><td>拆段渲染再拼接</td><td>改一段只重渲那一段，省 80%+</td><td>拼接处要处理音视频对齐</td></tr>
+<tr><td>素材预转码成 H.264 mp4</td><td>避免渲染时解码各种奇怪编码</td><td>多一步预处理</td></tr>
+<tr><td>字体本地化（别用 CDN 网络字体）</td><td>避免首帧等字体加载导致文字不显示</td><td>文件大几百 KB</td></tr>
+<tr><td>背景图预先压到目标分辨率</td><td>避免 4K 图缩到 1080 的额外开销</td><td>无</td></tr>
+<tr><td>用 Docker 固定环境</td><td>换机器/上 CI 结果完全一致</td><td>要学一点 Docker</td></tr>
+</table>
+
+<h3>为什么有的帧特别慢：三个 GPU 杀手</h3>
+<p>Hyperframes 渲染常在<b>没有 GPU 的服务器</b>上跑，此时下面三样东西会慢到离谱（软件光栅化）：</p>
+<div class="grid">
+  <div class="card"><div class="t">大面积 blur / 毛玻璃</div><div class="d">backdrop-filter 是最贵的属性之一，全屏高斯模糊单帧能到秒级。改成半透明纯色块。</div></div>
+  <div class="card"><div class="t">大范围 box-shadow</div><div class="d">扩散半径越大越慢。用预渲染的阴影 PNG 贴图替代。</div></div>
+  <div class="card"><div class="t">多层半透明叠加 + 渐变</div><div class="d">每层都要混合运算。能合并成一张背景图就合并。</div></div>
+</div>
+
+<h3>算一下批量成本，再决定怎么跑</h3>
+<pre>def batch_estimate(n, seconds, fps=30, frame_ms=120, concurrency=4,
+                   setup_s=8.0, encode_factor=0.18):
+    """估算批量渲染耗时。
+    frame_ms     = 单帧渲染毫秒数（1080x1920 无 GPU 大约 80~200ms）
+    setup_s      = 每次启动浏览器/加载资源的固定开销
+    encode_factor= 编码耗时相对渲染耗时的比例"""
+    per_video_render = seconds * fps * frame_ms / 1000.0
+    per_video = (per_video_render * (1 + encode_factor) + setup_s)
+    serial = per_video * n
+    parallel = serial / concurrency
+    return per_video, serial, parallel
+
+
+print(f"{'条数':>5} {'单条(s)':>8} {'串行':>10} {'并发4':>10} {'并发8':>10}")
+for n in (1, 10, 50, 100):
+    per, ser, par4 = batch_estimate(n, 15, concurrency=4)
+    _, _, par8 = batch_estimate(n, 15, concurrency=8)
+    print(f"{n:>5} {per:>8.1f} {ser/60:>9.1f}m {par4/60:>9.1f}m {par8/60:>9.1f}m")
+
+print("\n决策建议：")
+print("  &lt; 10 条   -&gt; 直接串行跑，别折腾并发")
+print("  10~100 条 -> 并发 = 核心数/2，先跑 2 条验证再全量")
+print("  > 100 条  -> 上 CI/云主机，并且务必先拆段 + 增量渲染")
+</pre>
+<div class="cap">Python 代码块 · 可运行。把 frame_ms 改成 300（开了毛玻璃），看时间怎么爆炸。</div>
+<div class="tip"><b>先跑 2 条再跑 100 条。</b>这是所有批量生产的铁律：先用 2 条验证"模板没问题、字体没丢、素材路径对"，再放全量。否则 100 条全废，你连错在哪都不知道。</div>
+</section>
+
+<section id="pitfalls">
+<h2>8. 踩坑速查</h2>
+<table>
+<tr><th>症状</th><th>最可能的原因</th><th>怎么修</th></tr>
+<tr><td>渲染出来全黑 / 空白</td><td>根节点缺 <code class="inl">data-width/height</code>，画布 0×0</td><td>补齐三个属性，用第 3 节校验器自查</td></tr>
+<tr><td>视频只有 2 秒，我要 10 秒</td><td>时长 = 时间轴长度，没补尾巴</td><td><code class="inl">tl.set({}, {}, 10)</code></td></tr>
+<tr><td>预览会动，渲染全静止</td><td>用了 CSS transition / setTimeout</td><td>全部改成 GSAP tween</td></tr>
+<tr><td>某个图层完全不出现</td><td>初始 <code class="inl">opacity:0</code> 但时间轴没变回 1；或 clip 的 start/duration 不覆盖它</td><td>检查 <code class="inl">.to</code> 目标和 clip 时间区间</td></tr>
+<tr><td>两个元素互相顶掉</td><td>同一 <code class="inl">data-track-index</code> 且时间重叠</td><td>给不同图层分配不同轨道号</td></tr>
+<tr><td>文字变成方块/乱码</td><td>中文字体没加载（用了网络字体或被墙）</td><td>本地 <code class="inl">@font-face</code> 或系统字体</td></tr>
+<tr><td>ffmpeg not found</td><td>PATH 没加或没重开终端</td><td>加 PATH，重启终端，<code class="inl">ffmpeg -version</code> 验证</td></tr>
+<tr><td>报 "no composition found"</td><td>文件名/内容不是 composition，或 id 拼错</td><td>确认根 div 有 <code class="inl">data-composition-id</code></td></tr>
+<tr><td>视频素材播放成黑屏</td><td>动了 video 元素的 width/height</td><td>包一层 div，动 transform</td></tr>
+<tr><td>动画"跳帧"不连贯</td><td>用了 <code class="inl">round()</code> 或帧号手写错位</td><td>时间全部用秒表达，帧号只由引擎算</td></tr>
+</table>
+<div class="danger"><b>排查顺序固定：</b>① 用示例工程能不能渲染 → 判断是环境还是代码；② 用校验器过一遍 HTML → 判断是不是三条铁律；③ 注释掉一半图层 → 二分定位是哪一层。别一上来就猜。</div>
+</section>
+
+<section id="local">
+<h2>9. 本机环境提示</h2>
+<p>你的机器上已经有一份 Hyperframes 在 <code class="inl">F:\AI\hyperframes</code>，版本是 <b>0.8.143</b>。这算比较旧的版本，需要注意两点：</p>
+<div class="note"><b>① 别混用全局和局部。</b>如果你在工程目录里跑 <code class="inl">npx hyperframes</code>，npm 会优先用局部的（工程里的 <code class="inl">node_modules</code>），找不到才用全局的。版本不一致时行为会不同——先用 <code class="inl">npx hyperframes --version</code> 确认你实际跑的是哪一版。</div>
+<div class="note"><b>② 旧版 CLI 参数可能和新文档不一致。</b>网上教程里的 <code class="inl">--concurrency</code>、<code class="inl">--quality</code> 之类参数，在 0.8.x 上未必存在。永远以 <code class="inl">npx hyperframes render --help</code> 的输出为准。</div>
+<p>如果只是学习，旧版完全够用；如果要上生产，建议在工程里装新版固定下来，避免"我这台能跑，别人那台跑不了"。</p>
+<pre class="ref"># 看当前实际版本
+npx hyperframes --version
+
+# 在工程里装一份固定版本（推荐，别依赖全局）
+npm i -D hyperframes@latest
+npx hyperframes render --help
+</pre>
+</section>
+
+<section id="case">
+<h2>10. 端到端案例：15 秒产品片</h2>
+<p>把前面所有东西串起来。目标：一条 1080×1920 竖屏、15 秒、五个镜头的产品介绍片，并且能一条命令生成 20 个变体。</p>
+
+<h3>第一步：先写时间表（不是先写代码）</h3>
+<table>
+<tr><th>时间</th><th>轨道</th><th>画面</th><th>动效</th></tr>
+<tr><td>0.0 – 3.0</td><td>0</td><td>深色背景 + 大标题</td><td>标题从下方 50px 升起，power2.out</td></tr>
+<tr><td>2.6 – 5.5</td><td>1</td><td>副标题一行</td><td>淡入 + 轻微上移</td></tr>
+<tr><td>5.0 – 9.5</td><td>2</td><td>产品视频（ComfyUI 生成的镜头）</td><td>scale 1.05 → 1.0 缓慢推近</td></tr>
+<tr><td>9.0 – 12.5</td><td>3</td><td>"节省 78% 时间" 数字</td><td>数字 0 → 78 滚动 + 放大</td></tr>
+<tr><td>12.0 – 15.0</td><td>4</td><td>CTA 按钮</td><td>back.out 弹出</td></tr>
+</table>
+<div class="tip"><b>这个表就是全部工作量。</b>写代码只是把它翻译成属性。表里没有的东西，代码里也不该有——新手最常见的失败是先写代码再想画面，然后反复推倒。</div>
+
+<h3>第二步：翻译成 composition</h3>
+<pre class="ref">&lt;div id="stage" data-composition-id="promo15"
+     data-width="1080" data-height="1920"&gt;
+
+  &lt;div class="clip" data-start="0" data-duration="3.4" data-track-index="0"&gt;
+    &lt;h1 id="t1"&gt;一台机器&lt;br&gt;替代三个剪辑师&lt;/h1&gt;
+  &lt;/div&gt;
+
+  &lt;div class="clip" data-start="2.6" data-duration="3.0" data-track-index="1"&gt;
+    &lt;p id="t2"&gt;从脚本到成片，全程无人值守&lt;/p&gt;
+  &lt;/div&gt;
+
+  &lt;div class="clip" data-start="5.0" data-duration="4.6" data-track-index="2"&gt;
+    &lt;div id="vidwrap"&gt;&lt;video src="shot01.mp4" muted playsinline&gt;&lt;/video&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;div class="clip" data-start="9.0" data-duration="3.6" data-track-index="3"&gt;
+    &lt;div class="metric"&gt;&lt;span id="num"&gt;0&lt;/span&gt;%&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;div class="clip" data-start="12.0" data-duration="3.0" data-track-index="4"&gt;
+    &lt;button id="cta"&gt;立即试用&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</pre>
+
+<h3>第三步：写时间轴（含"推近"和"数字滚动"）</h3>
+<pre class="ref">&lt;script&gt;
+const tl = gsap.timeline({ paused: true });
+
+// 1) 标题
+tl.set("#t1", { opacity: 0, y: 50 }, 0);
+tl.to("#t1", { opacity: 1, y: 0, duration: 0.9, ease: "power2.out" }, 0.15);
+tl.to("#t1", { opacity: 0, duration: 0.5 }, 2.9);
+
+// 2) 副标题
+tl.from("#t2", { opacity: 0, y: 24, duration: 0.7 }, 2.7);
+
+// 3) 产品视频：只动包一层的 div，绝不动 video 本身
+tl.fromTo("#vidwrap", { scale: 1.05 }, { scale: 1.0, duration: 4.6, ease: "none" }, 5.0);
+
+// 4) 数字 0 -> 78（用一个代理对象，GSAP 会在每帧写进元素）
+const counter = { v: 0 };
+tl.to(counter, {
+  v: 78, duration: 1.6, ease: "expo.out",
+  onUpdate: () =&gt; { document.querySelector("#num").textContent = Math.round(counter.v); }
+}, 9.2);
+
+// 5) CTA
+tl.from("#cta", { scale: 0.7, opacity: 0, duration: 0.6, ease: "back.out" }, 12.1);
+
+// 6) 撑到 15 秒（关键！）
+tl.set({}, {}, 15);
+
+window.__timelines = window.__timelines || {};
+window.__timelines["promo15"] = tl;
+&lt;/script&gt;</pre>
+<div class="cap">数字滚动用"代理对象 + onUpdate"，是 GSAP 的标准手法。<b>不要用 setInterval 改数字</b>——那是不确定渲染。</div>
+
+<h3>第四步：批量变体</h3>
+<pre class="ref">// variants.json
+[
+  { "id": "ep01", "title": "一台机器替代三个剪辑师", "metric": 78 },
+  { "id": "ep02", "title": "交付周期从 3 天到 3 分钟", "metric": 92 },
+  { "id": "ep03", "title": "零人力，全年无休",         "metric": 100 }
+]
+</pre>
+<p>读 json → 替换模板里的占位 → 写出 <code class="inl">ep01.html / ep02.html / ep03.html</code> → 并发渲染。三条片子的差别只有两行字，但观众看到的是三条不同的广告。</p>
+
+<h3>第五步：验收入手清单</h3>
+<ol class="steps">
+<li><b>逐帧看关键节点：</b>在 preview 里拖到 0 / 2.9 / 5.0 / 9.2 / 12.1 / 15 秒，确认每个动作确实发生。</li>
+<li><b>看最后一帧：</b>如果 15 秒位置是黑的，说明尾巴没补或 clip 提前结束。</li>
+<li><b>关网再渲一次：</b>如果关网后字体/图标丢失，说明有 CDN 依赖，必须本地化。</li>
+<li><b>换一台机器试：</b>确认没有依赖本机路径的素材（<code class="inl">C:\Users\...</code> 这种绝对路径最致命）。</li>
+<li><b>先渲 2 条变体：</b>确认文字替换没把 HTML 结构搞坏（引号、尖括号最容易破）。</li>
+</ol>
+
+<div class="tip"><b>你现在具备的能力：</b>读懂任意 Hyperframes 工程 → 自己从时间表写出一条片子 → 用校验器自查 → 参数化成 100 条。<b>这就是"用 HTML 高效出片"的完整闭环，剩下的只是熟练度。</b></div>
+<p class="src">参考来源：HeyGen 官方开源仓库 heygen-com/hyperframes（Apache-2.0）、GSAP 官方文档（ease 类型与 timeline API）、本机实测版本 0.8.143。参数与 CLI 行为随版本变化，执行前以 <code class="inl">--help</code> 为准。</p>
+</section>
+
+</main>
+</div>
+<script src="./_pyrun.js" defer data-pyrun="loader"></script>
+</body>
+</html>
